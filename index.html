@@ -704,7 +704,7 @@
       activeTripId: "trip-1797417456394",
       trips: [{
         id: "trip-1797417456394", name: "Zomervakantie Filipijnen", destination: "Manilla", icon: "✈️",
-        startDate: "2027-07-05", endDate: "2027-08-21", budget: 6500, theme: "from-ocean-600 to-teal-500",
+        startDate: "2027-07-05", endDate: "2027-08-21", budget: 6500, theme: "from-amber-500 to-orange-600",
         bookings: [], documents: [], prepChecklist: [], bankingItems: [],
         contacts: [], personalDocs: [], scannedDocs: [], certificates: [],
         vaccines: [], medications: [], activities: [], expenses: [], packing: [], vault: []
@@ -807,7 +807,6 @@
       reader.readAsDataURL(file);
     }
 
-    // Opslaan van alle items
     function savePersonalDoc(e) {
       e.preventDefault();
       getActiveTrip().personalDocs.push({
@@ -824,7 +823,7 @@
       getActiveTrip().documents.push({
         id: 'doc-' + Date.now(), holder: document.getElementById('docHolder').value,
         type: document.getElementById('docType').value, number: document.getElementById('docNumber').value,
-        expiry: document.getElementById('docExpiry').value, cost: Number(document.getElementById('docCost').value) || 0,
+        expiryDate: document.getElementById('docExpiry').value, cost: Number(document.getElementById('docCost').value) || 0,
         linkedScanId: document.getElementById('docLinkedScan').value, fileData: document.getElementById('docAttachedFile').value
       });
       e.target.reset(); document.getElementById('docAttachedName').textContent = ''; closeModal('modalDocument'); saveData();
@@ -844,10 +843,10 @@
     function saveBooking(e) {
       e.preventDefault();
       getActiveTrip().bookings.push({
-        id: 'bk-' + Date.now(), category: document.getElementById('bookCat').value,
-        title: document.getElementById('bookTitle').value, ref: document.getElementById('bookRef').value,
-        date: document.getElementById('bookDate').value, time: document.getElementById('bookTime').value,
-        cost: Number(document.getElementById('bookCost').value) || 0
+        id: 'bk-' + Date.now(), category: document.getElementById('bookCat').value, status: 'Bevestigd',
+        title: document.getElementById('bookTitle').value, reference: document.getElementById('bookRef').value,
+        startDate: document.getElementById('bookDate').value, startTime: document.getElementById('bookTime').value,
+        cost: Number(document.getElementById('bookCost').value) || 0, done: false
       });
       e.target.reset(); closeModal('modalBooking'); saveData();
     }
@@ -857,7 +856,7 @@
       getActiveTrip().activities.push({
         id: 'act-' + Date.now(), date: document.getElementById('actDate').value,
         time: document.getElementById('actTime').value, title: document.getElementById('actTitle').value,
-        location: document.getElementById('actLocation').value, cost: Number(document.getElementById('actCost').value) || 0
+        location: document.getElementById('actLocation').value, cost: Number(document.getElementById('actCost').value) || 0, done: false
       });
       e.target.reset(); closeModal('modalActivity'); saveData();
     }
@@ -865,7 +864,7 @@
     function add48hCheckinPreset() {
       const t = getActiveTrip(); if (!t.startDate) return;
       const d = new Date(t.startDate); d.setDate(d.getDate() - 2);
-      t.activities.push({ id: 'act-' + Date.now(), date: d.toISOString().split('T')[0], time: '09:00', title: '⏰ Online inchecken vlucht (48u voor vertrek)', location: 'App luchtvaartmaatschappij', cost: 0 });
+      t.activities.push({ id: 'act-' + Date.now(), date: d.toISOString().split('T')[0], time: '09:00', title: '⏰ Online inchecken vlucht (48u voor vertrek)', location: 'App luchtvaartmaatschappij', cost: 0, done: false });
       saveData(); switchTab('schema');
     }
 
@@ -912,42 +911,74 @@
       });
       e.target.reset(); closeModal('modalVault'); saveData();
     }
-
-    // Standaard checklists & snelknoppen
+    // Standaard lijsten laden (in exact jouw JSON-formaat!)
     function loadDefaultPrep() {
-      const items = ['🛂 Geldigheid paspoorten (min. 6 mnd na terugkomst) checken', '🏥 Reisverzekering & ziekenfonds (werelddekking) nakijken', '🏠 Verwarming, water & lichten thuis regelen', '📬 Buren / familie vragen voor brievenbus & planten', '📱 Roaming / eSIM voor buitenland regelen'];
+      const items = [
+        { title: 'Paspoort en identiteitskaart nakijken en tijdig vernieuwen', category: 'Documenten & Geldigheid', deadline: '2 maanden voor vertrek' },
+        { title: 'Reis- en annuleringsverzekering afsluiten of polis controleren', category: 'Verzekeringen & Gezondheid', deadline: '1 maand voor vertrek' },
+        { title: 'Ziekenkas / Ziekenfonds: EZVK & reisbijstand aanvragen', category: 'Verzekeringen & Gezondheid', deadline: '1 maand voor vertrek' },
+        { title: 'Gas, water & elektriciteit checken en ramen vergrendelen', category: 'Woning & Nutsvoorzieningen', deadline: 'Dag van vertrek' }
+      ];
       const t = getActiveTrip();
-      items.forEach(txt => t.prepChecklist.push({ id: 'it-' + Date.now() + Math.random(), text: txt, done: false }));
+      items.forEach(it => t.prepChecklist.push({ id: 'prep-' + Date.now() + Math.random(), ...it, done: false }));
       saveData();
     }
     function loadDefaultBank() {
-      const items = ['🌍 Bankkaarten openstellen voor gebruik buiten Europa', '📈 Daglimiet betaalkaart & kredietkaart tijdelijk verhogen', '💳 Pincode & vervaldatum kredietkaart controleren', '🛡 Noodnummer Card Stop (+32 78 170 170) opslaan'];
+      const items = [
+        { title: 'Debit- en kredietkaarten ontgrendelen voor gebruik buiten EU-zone', category: 'Buiten-EU Kaartactivatie', bank: 'Alle betaalkaarten', limitAmount: 2500, region: 'Wereldwijd', status: 'Te regelen', notes: 'Geo-blokkade opheffen in bank-app.' },
+        { title: 'Dag- en weeklimiet verhogen voor hotelborg en autohuur', category: 'Limiet Verhogen', bank: 'Zichtrekening & Visa', limitAmount: 4000, region: 'Wereldwijd', status: 'Te regelen', notes: 'Controleer betaal- en opnamelimiet.' },
+        { title: 'Noodnummer Card Stop (+32 78 170 170) opslaan', category: 'Noodblokkering', bank: 'Card Stop', limitAmount: 0, region: 'Internationaal', status: 'Actief / Geregeld', notes: 'Direct bellen bij verlies of diefstal.' }
+      ];
       const t = getActiveTrip();
-      items.forEach(txt => t.bankingItems.push({ id: 'it-' + Date.now() + Math.random(), text: txt, done: false }));
+      items.forEach(it => t.bankingItems.push({ id: 'bank-' + Date.now() + Math.random(), ...it, cost: 0 }));
       saveData();
     }
-    function quickAddBank(txt) { getActiveTrip().bankingItems.push({ id: 'it-' + Date.now(), text: txt, done: false }); saveData(); }
+    function quickAddBank(txt) {
+      getActiveTrip().bankingItems.push({ id: 'bank-' + Date.now(), title: txt, category: 'Bankzaken', bank: 'Kaart', limitAmount: 0, status: 'Te regelen', cost: 0 });
+      saveData();
+    }
     function loadDefaultMeds() {
-      const meds = [{ name: 'Paracetamol / Ibuprofen', dose: '1 doosje', cost: 0 }, { name: 'Diarreeremmer & ORS', dose: '1 verpakking', cost: 0 }, { name: 'Muggenspray (DEET 50%)', dose: '2 flesjes', cost: 0 }, { name: 'Pleisters & ontsmettingsmiddel', dose: 'Reis EHBO-set', cost: 0 }];
+      const meds = [
+        { name: 'Paracetamol / Dafalgan', dosage: '1000mg', category: 'Reismedicatie', holder: 'Alle reizigers', quantity: 20, schedule: 'Zo nodig', packed: false, cost: 0, notes: 'In handbagage' },
+        { name: 'Diarreeremmer & ORS', dosage: 'Standaard', category: 'Reismedicatie', holder: 'Alle reizigers', quantity: 10, schedule: 'Bij klachten', packed: false, cost: 0, notes: '' },
+        { name: 'Muggenspray (DEET 50%)', dosage: 'Spray', category: 'Reismedicatie', holder: 'Alle reizigers', quantity: 2, schedule: 'Dagelijks', packed: false, cost: 0, notes: '' }
+      ];
       const t = getActiveTrip();
       meds.forEach(m => t.medications.push({ id: 'med-' + Date.now() + Math.random(), ...m }));
       saveData();
     }
     function loadDefaultPacking() {
-      const items = ['🛂 Paspoort & kopieën', '🔌 Wereldstekker & powerbank', '👕 Luchtige kleding & regenjas', '🧴 Zonnebrand & toiletartikelen', '🕶 Zonnebril & pet', '🎧 Oordopjes / koptelefoon voor vlucht'];
+      const items = [
+        { name: 'Reispassen & kopieën', category: 'Documenten', packed: false },
+        { name: 'Wereldstekker & powerbank', category: 'Elektronica', packed: false },
+        { name: 'Luchtige kleding & regenjas', category: 'Kleding', packed: false },
+        { name: 'Zonnebrand & toiletartikelen', category: 'Verzorging', packed: false }
+      ];
       const t = getActiveTrip();
-      items.forEach(txt => t.packing.push({ id: 'it-' + Date.now() + Math.random(), text: txt, done: false }));
+      items.forEach(it => t.packing.push({ id: 'pack-' + Date.now() + Math.random(), ...it }));
       saveData();
     }
 
     function addSimpleItem(listKey, inputId) {
       const inp = document.getElementById(inputId); if (!inp.value.trim()) return;
-      getActiveTrip()[listKey].push({ id: 'it-' + Date.now(), text: inp.value.trim(), done: false });
+      const val = inp.value.trim();
+      const t = getActiveTrip();
+      if (listKey === 'prepChecklist') t.prepChecklist.push({ id: 'prep-' + Date.now(), title: val, category: 'Algemeen', deadline: '', done: false });
+      else if (listKey === 'bankingItems') t.bankingItems.push({ id: 'bank-' + Date.now(), title: val, category: 'Bankzaken', status: 'Te regelen', limitAmount: 0, cost: 0 });
+      else if (listKey === 'packing') t.packing.push({ id: 'pack-' + Date.now(), name: val, category: 'Algemeen', packed: false });
       inp.value = ''; saveData();
     }
-    function toggleSimpleItem(listKey, id) {
-      const item = getActiveTrip()[listKey].find(x => x.id === id); if (item) item.done = !item.done; saveData();
+
+    function toggleItemState(listKey, id) {
+      const t = getActiveTrip();
+      const item = t[listKey].find(x => x.id === id);
+      if (!item) return;
+      if (listKey === 'packing' || listKey === 'medications') item.packed = !item.packed;
+      else if (listKey === 'bankingItems') item.status = (item.status === 'Actief / Geregeld') ? 'Te regelen' : 'Actief / Geregeld';
+      else item.done = !item.done;
+      saveData();
     }
+
     function addExpense() {
       const title = document.getElementById('expTitle').value.trim();
       const cost = Number(document.getElementById('expCost').value) || 0;
@@ -957,11 +988,11 @@
     }
     function removeItem(listKey, id) { const t = getActiveTrip(); t[listKey] = t[listKey].filter(x => x.id !== id); saveData(); }
     function viewAttachment(dataUrl) {
-      if (!dataUrl) return alert('Geen bestand gekoppeld.');
+      if (!dataUrl) return alert('Dit record heeft nog geen gekoppeld bestand/scan.');
       const w = window.open(); w.document.write(`<iframe src="${dataUrl}" frameborder="0" style="border:0;width:100%;height:100%;" allowfullscreen></iframe>`);
     }
 
-    // RENDER DASHBOARD & ALLE TABBLADEN
+    // RENDER DASHBOARD & ALLE TABBLADEN (100% COMPATIBEL MET OUDE & NIEUWE JSON)
     function renderAll() {
       const t = getActiveTrip();
       document.getElementById('tripSelector').innerHTML = appData.trips.map(tr => `<option value="${tr.id}" ${tr.id === t.id ? 'selected' : ''} class="text-slate-900">${tr.name}</option>`).join('');
@@ -993,11 +1024,11 @@
       document.getElementById('statPrepPct').textContent = `${t.prepChecklist.length ? Math.round((prepDone/t.prepChecklist.length)*100) : 0}% geregeld`;
       document.getElementById('statPrepCount').textContent = `${prepDone} van ${t.prepChecklist.length} klaar`;
       document.getElementById('prepHeaderSub').textContent = `${prepDone} van ${t.prepChecklist.length} regelzaken afgerond • Tip: Denk aan ziekenkas, verzekering & nutsvoorzieningen thuis`;
-      const bankDone = t.bankingItems.filter(x => x.done).length;
+      const bankDone = t.bankingItems.filter(x => x.status === 'Actief / Geregeld' || x.done).length;
       document.getElementById('statBankCount').textContent = `${bankDone} / ${t.bankingItems.length}`;
       document.getElementById('statMedTotal').textContent = `${t.certificates.length + t.medications.length + t.vaccines.length} items`;
       document.getElementById('statMedSub').textContent = `${t.vaccines.length} inentingen • ${t.medications.length} meds`;
-      const packDone = t.packing.filter(x => x.done).length;
+      const packDone = t.packing.filter(x => x.packed || x.done).length;
       document.getElementById('statPackPct').textContent = `${t.packing.length ? Math.round((packDone/t.packing.length)*100) : 0}% klaar`;
       document.getElementById('statPackCount').textContent = `${packDone} / ${t.packing.length} items`;
       document.getElementById('packHeaderSub').textContent = `${packDone} van ${t.packing.length} items ingepakt`;
@@ -1031,28 +1062,42 @@
           <button onclick="removeItem('personalDocs','${p.id}')" class="text-rose-500 text-xs">✕</button>
         </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen persoonlijke profielen toegevoegd.</p>';
 
-      // Paspoorten & ID's
+      // Paspoorten, ID's & Rijbewijzen (ondersteunt expiryDate én notes uit oude JSON!)
       document.getElementById('documentsList').innerHTML = t.documents.map(d => {
         const linkedScan = t.scannedDocs.find(s => s.id === d.linkedScanId);
-        const fileSrc = d.fileData || (linkedScan ? linkedScan.fileData : '');
-        return `<div class="border rounded-2xl p-4 flex justify-between items-center bg-slate-50">
+        const fileSrc = d.fileData || (linkedScan ? (linkedScan.fileData || linkedScan.imageData || linkedScan.dataUrl) : '');
+        const exp = d.expiryDate || d.expiry || '-';
+        return `<div class="border rounded-2xl p-4 flex justify-between items-start bg-slate-50">
           <div class="text-xs space-y-1">
             <div class="font-bold text-sm text-slate-900">${d.type} — ${d.holder}</div>
-            <div>Nr: <span class="font-mono font-semibold">${d.number}</span> • Vervaldatum: <b>${d.expiry}</b></div>
-            ${fileSrc ? `<button onclick="viewAttachment('${fileSrc}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-medium mt-1">📄 Bekijk gekoppeld document</button>` : '<span class="text-slate-400">Geen document gekoppeld</span>'}
+            <div>Nr: <span class="font-mono font-semibold">${d.number}</span> • Geldig tot: <b>${exp}</b></div>
+            ${d.notes ? `<div class="text-slate-500">${d.notes}</div>` : ''}
+            ${fileSrc ? `<button onclick="viewAttachment('${fileSrc}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-medium mt-1">📄 Bekijk gekoppeld document</button>` : '<span class="text-slate-400">Geen scan gekoppeld</span>'}
           </div>
           <button onclick="removeItem('documents','${d.id}')" class="text-rose-500 text-sm">✕</button>
         </div>`;
       }).join('') || '<p class="text-xs text-slate-400">Nog geen paspoorten of rijbewijzen toegevoegd.</p>';
 
-      // Boekingen
-      document.getElementById('bookingsList').innerHTML = t.bookings.map(b => `
-        <div class="border rounded-2xl p-3.5 flex justify-between items-center text-sm bg-slate-50/60">
-          <div><span class="font-bold">${b.category}: ${b.title}</span> <span class="text-xs text-slate-500">(${b.date} ${b.time} ${b.ref ? '• Ref: ' + b.ref : ''})</span></div>
-          <div class="flex items-center gap-3"><span class="font-bold text-sky-700">€ ${b.cost}</span><button onclick="removeItem('bookings','${b.id}')" class="text-rose-500">✕</button></div>
-        </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen boekingen.</p>';
+      // Boekingen (ondersteunt startDate, endDate, reference, location, notes & afvinkvakje)
+      document.getElementById('bookingsList').innerHTML = t.bookings.map(b => {
+        const sDate = b.startDate || b.date || '';
+        const sTime = b.startTime || b.time || '';
+        const ref = b.reference || b.ref || '';
+        return `<div class="border rounded-2xl p-4 flex justify-between items-start text-sm bg-slate-50/70">
+          <div class="flex items-start gap-3">
+            <input type="checkbox" class="w-4 h-4 mt-1 rounded cursor-pointer" ${b.done ? 'checked' : ''} onchange="toggleItemState('bookings','${b.id}')" />
+            <div class="${b.done ? 'line-through text-slate-400' : ''}">
+              <div class="font-bold">${b.category}: ${b.title} ${b.status ? `<span class="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full ml-1">${b.status}</span>` : ''}</div>
+              <div class="text-xs text-slate-600 mt-0.5">📅 ${sDate} ${sTime} ${b.endDate ? 't/m ' + b.endDate + ' ' + (b.endTime||'') : ''} ${ref ? '• Ref: <b>' + ref + '</b>' : ''}</div>
+              ${b.location ? `<div class="text-xs text-slate-500 mt-0.5">📍 ${b.location}</div>` : ''}
+              ${b.notes ? `<div class="text-xs text-slate-500 italic mt-0.5">📝 ${b.notes}</div>` : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-3 shrink-0"><span class="font-bold text-sky-700">€ ${Number(b.cost||0).toFixed(2)}</span><button onclick="removeItem('bookings','${b.id}')" class="text-rose-500">✕</button></div>
+        </div>`;
+      }).join('') || '<p class="text-xs text-slate-400">Nog geen boekingen.</p>';
 
-      // Dag-tot-Dag Schema (-48u voor vertrek)
+      // Dag-tot-Dag Schema (-48u voor vertrek + afvinkvakjes + notes)
       const daysContainer = document.getElementById('itineraryDaysList');
       if (t.startDate && t.endDate) {
         let start = new Date(t.startDate); start.setDate(start.getDate() - 2);
@@ -1061,16 +1106,23 @@
         for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
           const iso = d.toISOString().split('T')[0];
           const isPrep = iso < t.startDate;
-          const dayActs = t.activities.filter(a => a.date === iso).sort((a,b) => a.time.localeCompare(b.time));
+          const dayActs = t.activities.filter(a => a.date === iso).sort((a,b) => (a.time||'').localeCompare(b.time||''));
           html += `<div class="bg-white p-5 rounded-3xl border shadow-sm ${isPrep ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200'}">
             <div class="font-bold text-sm mb-2.5 flex justify-between items-center">
               <span>${isPrep ? '⏰ Voorbereiding / Online Check-in (-48u): ' : '📅 Reisdag: '}${iso}</span>
               <span class="text-xs bg-slate-100 px-2.5 py-0.5 rounded-full text-slate-600">${dayActs.length} items</span>
             </div>
             <div class="space-y-2">
-              ${dayActs.map(a => `<div class="flex justify-between items-center text-xs bg-white p-2.5 rounded-xl border">
-                <span><b class="text-sky-700">${a.time}</b> — <b>${a.title}</b> ${a.location ? '📍 '+a.location : ''}</span>
-                <button onclick="removeItem('activities','${a.id}')" class="text-rose-500">✕</button>
+              ${dayActs.map(a => `<div class="flex justify-between items-start text-xs bg-white p-3 rounded-xl border">
+                <label class="flex items-start gap-2.5 cursor-pointer flex-1">
+                  <input type="checkbox" class="w-4 h-4 mt-0.5 rounded" ${a.done ? 'checked' : ''} onchange="toggleItemState('activities','${a.id}')" />
+                  <div class="${a.done ? 'line-through text-slate-400' : ''}">
+                    <div><b class="text-sky-700">${a.time}</b> — <b>${a.title}</b> ${a.category ? `<span class="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded">${a.category}</span>` : ''}</div>
+                    ${a.location ? `<div class="text-slate-500 mt-0.5">📍 ${a.location}</div>` : ''}
+                    ${a.notes ? `<div class="text-slate-400 italic mt-0.5">${a.notes}</div>` : ''}
+                  </div>
+                </label>
+                <button onclick="removeItem('activities','${a.id}')" class="text-rose-500 ml-2">✕</button>
               </div>`).join('') || '<div class="text-xs text-slate-400">Geen activiteiten gepland op deze dag.</div>'}
             </div>
           </div>`;
@@ -1079,23 +1131,39 @@
       }
 
       document.getElementById('overviewTimeline').innerHTML = t.activities.slice(0, 4).map(a =>
-        `<div class="p-2.5 bg-slate-50 rounded-xl border text-xs flex justify-between"><span><b>${a.date} ${a.time}</b> — ${a.title}</span><span class="text-slate-500">${a.location || ''}</span></div>`
+        `<div class="p-2.5 bg-slate-50 rounded-xl border text-xs flex justify-between"><span><b>${a.date} ${a.time}</b> — ${a.title}</span><span class="text-slate-500 truncate max-w-[140px]">${a.location || ''}</span></div>`
       ).join('') || '<p class="text-xs text-slate-400">Plan je eerste activiteit of 48u check-in.</p>';
 
-      // Contacten & Gescande Docs
+      // Contacten & Gescande Docs (toont ook extractedText & notes!)
       document.getElementById('contactsList').innerHTML = t.contacts.map(c => `
         <div class="border rounded-2xl p-3.5 text-xs flex justify-between bg-slate-50/60">
-          <div class="space-y-0.5"><div class="font-bold text-sm">${c.name}</div><div>📞 ${c.phone || '-'} • ✉️ ${c.email || '-'}</div><div>📍 ${c.address || ''}</div></div>
+          <div class="space-y-0.5">
+            <div class="font-bold text-sm">${c.name} ${c.category ? `<span class="text-[10px] bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full">${c.category}</span>` : ''}</div>
+            <div>📞 ${c.phone || '-'} • ✉️ ${c.email || '-'}</div>
+            <div>📍 ${c.address || ''}</div>
+            ${c.notes ? `<div class="text-slate-500 pt-1">${c.notes}</div>` : ''}
+          </div>
           <button onclick="removeItem('contacts','${c.id}')" class="text-rose-500">✕</button>
         </div>`).join('') || '<p class="text-xs text-slate-400">Geen reiscontacten.</p>';
 
-      document.getElementById('scannedDocsList').innerHTML = t.scannedDocs.map(s => `
-        <div class="border rounded-2xl p-3.5 text-xs flex justify-between items-center bg-slate-50">
-          <span class="font-bold truncate">${s.title}</span>
-          <div class="flex gap-2"><button onclick="viewAttachment('${s.fileData}')" class="text-sky-600 font-bold">Openen</button><button onclick="removeItem('scannedDocs','${s.id}')" class="text-rose-500">✕</button></div>
-        </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen bestanden gescand of uit map toegevoegd.</p>';
+      document.getElementById('scannedDocsList').innerHTML = t.scannedDocs.map(s => {
+        const src = s.fileData || s.imageData || s.dataUrl || '';
+        return `<div class="border rounded-2xl p-4 text-xs flex flex-col justify-between bg-slate-50 space-y-2">
+          <div>
+            <div class="flex justify-between items-start gap-2">
+              <span class="font-bold text-sm text-slate-900">${s.title}</span>
+              <button onclick="removeItem('scannedDocs','${s.id}')" class="text-rose-500">✕</button>
+            </div>
+            ${s.category ? `<span class="inline-block text-[10px] bg-slate-200 px-2 py-0.5 rounded mt-1">${s.category}</span>` : ''}
+            ${s.extractedText ? `<div class="text-slate-600 bg-white p-2 rounded-lg border mt-2 text-[11px]">${s.extractedText}</div>` : ''}
+          </div>
+          <div class="pt-1">
+            ${src ? `<button onclick="viewAttachment('${src}')" class="bg-sky-600 text-white px-3 py-1.5 rounded-lg font-semibold">📄 Bestand openen</button>` : '<span class="text-amber-600 italic">Alleen tekst opgeslagen (geen bestand bijgevoegd)</span>'}
+          </div>
+        </div>`;
+      }).join('') || '<p class="text-xs text-slate-400">Nog geen bestanden gescand of uit map toegevoegd.</p>';
 
-      // Inentingen, Attesten & Medicatie
+      // Inentingen, Attesten & Medicatie (met afvinkvakjes & oude JSON velden!)
       document.getElementById('vaccinesList').innerHTML = t.vaccines.map(v => `
         <div class="border border-rose-200 bg-rose-50/40 rounded-2xl p-4 text-xs flex justify-between items-start">
           <div class="space-y-1">
@@ -1111,20 +1179,66 @@
         <div class="border rounded-2xl p-3.5 text-xs flex justify-between"><span><b>${c.title}</b> (${c.traveler})</span><button onclick="removeItem('certificates','${c.id}')" class="text-rose-500">✕</button></div>`
       ).join('') || '<p class="text-xs text-slate-400">Geen attesten.</p>';
 
-      document.getElementById('medsList').innerHTML = t.medications.map(m => `
-        <div class="border rounded-2xl p-3.5 text-xs flex justify-between"><span><b>${m.name}</b> — ${m.dose}</span><button onclick="removeItem('medications','${m.id}')" class="text-rose-500">✕</button></div>`
-      ).join('') || '<p class="text-xs text-slate-400">Geen medicatie.</p>';
+      document.getElementById('medsList').innerHTML = t.medications.map(m => {
+        const dose = m.dosage || m.dose || '';
+        return `<div class="border rounded-2xl p-3.5 text-xs flex justify-between items-start bg-slate-50/60">
+          <label class="flex items-start gap-2.5 cursor-pointer flex-1">
+            <input type="checkbox" class="w-4 h-4 mt-0.5 rounded" ${m.packed ? 'checked' : ''} onchange="toggleItemState('medications','${m.id}')" />
+            <div class="${m.packed ? 'line-through text-slate-400' : ''} space-y-0.5">
+              <div class="font-bold text-sm">${m.name} <span class="font-normal text-slate-600">${dose}</span> ${m.quantity ? `• ${m.quantity} stuks` : ''}</div>
+              <div class="text-slate-600">${m.holder ? '👤 ' + m.holder : ''} ${m.schedule ? '• ⏰ ' + m.schedule : ''} ${m.expiryDate ? '• Vervalt: ' + m.expiryDate : ''}</div>
+              ${m.notes ? `<div class="text-slate-400 italic">${m.notes}</div>` : ''}
+            </div>
+          </label>
+          <button onclick="removeItem('medications','${m.id}')" class="text-rose-500 ml-2">✕</button>
+        </div>`;
+      }).join('') || '<p class="text-xs text-slate-400">Geen medicatie.</p>';
 
-      // Checklists & Kluisje
-      ['prepChecklist:prepList', 'bankingItems:bankList', 'packing:packingList'].forEach(pair => {
-        const [k, elId] = pair.split(':');
-        document.getElementById(elId).innerHTML = t[k].map(it => `
-          <div class="flex items-center justify-between p-3 border rounded-2xl text-sm bg-slate-50/50">
-            <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" class="w-4 h-4 rounded" ${it.done ? 'checked' : ''} onchange="toggleSimpleItem('${k}','${it.id}')" /><span class="${it.done ? 'line-through text-slate-400' : ''}">${it.text}</span></label>
-            <button onclick="removeItem('${k}','${it.id}')" class="text-rose-500 text-xs">✕</button>
-          </div>`).join('');
-      });
+      // Voorbereiding (ondersteunt title, category, deadline & afvinkvakje)
+      document.getElementById('prepList').innerHTML = t.prepChecklist.map(it => {
+        const label = it.title || it.text || '';
+        return `<div class="flex items-center justify-between p-3 border rounded-2xl text-sm bg-slate-50/50">
+          <label class="flex items-start gap-2.5 cursor-pointer flex-1">
+            <input type="checkbox" class="w-4 h-4 mt-1 rounded" ${it.done ? 'checked' : ''} onchange="toggleItemState('prepChecklist','${it.id}')" />
+            <div class="${it.done ? 'line-through text-slate-400' : ''}">
+              <div class="font-medium">${label}</div>
+              <div class="text-xs text-slate-400">${it.category || ''} ${it.deadline ? '• Deadline: ' + it.deadline : ''}</div>
+            </div>
+          </label>
+          <button onclick="removeItem('prepChecklist','${it.id}')" class="text-rose-500 text-xs ml-2">✕</button>
+        </div>`;
+      }).join('');
 
+      // Bank & Kaarten (ondersteunt title, bank, limitAmount, status, notes & afvinkvakje)
+      document.getElementById('bankList').innerHTML = t.bankingItems.map(it => {
+        const label = it.title || it.text || '';
+        const isDone = it.status === 'Actief / Geregeld' || it.done;
+        return `<div class="flex items-center justify-between p-3 border rounded-2xl text-sm bg-slate-50/50">
+          <label class="flex items-start gap-2.5 cursor-pointer flex-1">
+            <input type="checkbox" class="w-4 h-4 mt-1 rounded" ${isDone ? 'checked' : ''} onchange="toggleItemState('bankingItems','${it.id}')" />
+            <div class="${isDone ? 'line-through text-slate-400' : ''}">
+              <div class="font-medium">${label} ${it.limitAmount ? `<span class="text-xs bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full ml-1">Limiet: € ${it.limitAmount}</span>` : ''}</div>
+              <div class="text-xs text-slate-500">${it.bank || ''} ${it.region ? '• ' + it.region : ''} ${it.notes ? '• ' + it.notes : ''}</div>
+            </div>
+          </label>
+          <button onclick="removeItem('bankingItems','${it.id}')" class="text-rose-500 text-xs ml-2">✕</button>
+        </div>`;
+      }).join('');
+
+      // Paklijst (ondersteunt name, category & packed afvinkvakje)
+      document.getElementById('packingList').innerHTML = t.packing.map(it => {
+        const label = it.name || it.text || '';
+        const isPacked = it.packed || it.done;
+        return `<div class="flex items-center justify-between p-3 border rounded-2xl text-sm bg-slate-50/50">
+          <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+            <input type="checkbox" class="w-4 h-4 rounded" ${isPacked ? 'checked' : ''} onchange="toggleItemState('packing','${it.id}')" />
+            <span class="${isPacked ? 'line-through text-slate-400' : ''}">${label} ${it.category ? `<span class="text-[11px] text-slate-400">(${it.category})</span>` : ''}</span>
+          </label>
+          <button onclick="removeItem('packing','${it.id}')" class="text-rose-500 text-xs ml-2">✕</button>
+        </div>`;
+      }).join('');
+
+      // Kluisje
       document.getElementById('vaultList').innerHTML = t.vault.map(v => `
         <div class="border rounded-2xl p-4 bg-amber-50/40 border-amber-200 space-y-1.5">
           <div class="flex justify-between items-center"><span class="text-[11px] font-bold text-amber-800">${v.type}</span><button onclick="removeItem('vault','${v.id}')" class="text-rose-500 text-xs">✕</button></div>
@@ -1151,7 +1265,7 @@
       localStorage.setItem(CLIENT_ID_KEY, document.getElementById('googleClientIdInput').value.trim());
       document.getElementById('driveLog').textContent = 'Client ID opgeslagen! Klik nu op Koppel & Synchroniseer.';
     }
-            function connectGoogleDrive() {
+    function connectGoogleDrive() {
       const clientId = localStorage.getItem(CLIENT_ID_KEY);
       if (!clientId) return alert('Vul eerst je Google Client ID in.');
       tokenClient = google.accounts.oauth2.initTokenClient({
@@ -1192,7 +1306,6 @@
       document.getElementById('driveLog').textContent = '✅ Laatst gesynchroniseerd: ' + new Date().toLocaleTimeString();
     }
 
-    const manifest = { name: "VakantiePlanner Pro", short_name: "VakantiePlanner", start_url: "./index.html", display: "standalone", background_color: "#0c4a6e", theme_color: "#0284c7", icons: [{ src: "64.png", sizes: "64x64", type: "image/png" }] };
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; document.getElementById('installAppBtn').classList.remove('hidden'); });
     function triggerInstall() { if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; } }
@@ -1201,3 +1314,4 @@
   </script>
 </body>
 </html>
+
