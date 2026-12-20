@@ -1,0 +1,13 @@
+{
+  "name": "VakantiePlanner Pro",
+  "short_name": "VakantiePlanner",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0c4a6e",
+  "theme_color": "#0284c7",
+  "icons": [
+    { "src": "64.png", "sizes": "64x64", "type": "image/png" },
+    { "src": "64.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "64.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
