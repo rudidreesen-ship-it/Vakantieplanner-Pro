@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VakantiePlanner Pro — Jouw Complete Reisassistent</title>
+  <meta name="theme-color" content="#0284c7" />
+  <link rel="icon" type="image/png" href="64.png" />
+  <link rel="apple-touch-icon" href="64.png" />
+  <link id="pwa-manifest" rel="manifest" />
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://google.com" async defer></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ocean: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1', 900: '#0c4a6e' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f1f5f9; }
+    .hero-bg {
+      background-image: linear-gradient(135deg, rgba(12, 74, 110, 0.85), rgba(15, 23, 42, 0.90)),
+        url('photo-1507525428034-b723cf961d3e.avif'),
+        url('https://unsplash.com');
+      background-size: cover;
+      background-position: center;
+    }
+    .glass-card { background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.22); }
+    .tab-btn.active { background: white; color: #0369a1; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="text-slate-800 pb-24 md:pb-10">
+
+  <!-- HERO HEADER MET REISBANNER -->
+  <header class="hero-bg text-white shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-white/15">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-white/15 p-1.5 flex items-center justify-center border border-white/20 shadow-inner">
+          <img src="64.png" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://w3.org viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2280%22>🌴</text></svg>'" class="w-full h-full object-contain rounded-lg" />
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg md:text-xl font-extrabold tracking-tight">VakantiePlanner Pro</h1>
+            <span class="text-[11px] bg-emerald-500/30 border border-emerald-300/40 text-emerald-100 px-2 py-0.5 rounded-full font-medium">Offline & Cloud Ready</span>
+          </div>
+          <p class="text-xs text-sky-200">Jouw Digitale Reiskluis • Windows & Android Edition</p>
+        </div>
+      </div>
+
+      <!-- Actieve Reis Kiezer & Drive Knoppen -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center bg-white/15 border border-white/25 rounded-xl px-2.5 py-1">
+          <span class="text-xs text-sky-200 mr-1.5">Actieve Reis:</span>
+          <select id="tripSelector" onchange="switchTrip(this.value)" class="bg-transparent text-white text-sm font-semibold focus:outline-none cursor-pointer">
+          </select>
+        </div>
+        <button onclick="openTripModal(false)" class="bg-sky-500 hover:bg-sky-400 text-white text-xs md:text-sm font-semibold px-3.5 py-2 rounded-xl shadow transition">
+          + Nieuwe vakantie
+        </button>
+        <button onclick="openDriveModal()" class="glass-card hover:bg-white/20 text-white text-xs md:text-sm px-3.5 py-2 rounded-xl flex items-center gap-2 transition">
+          <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="syncStatusText">Google Drive / Back-up</span>
+        </button>
+        <button id="installAppBtn" onclick="triggerInstall()" class="hidden bg-emerald-500 hover:bg-emerald-400 text-white text-xs md:text-sm font-bold px-3.5 py-2 rounded-xl shadow">
+          📲 Installeer App
+        </button>
+      </div>
+    </div>
+
+    <!-- Reis Dashboard Banner -->
+    <div class="max-w-7xl mx-auto px-4 py-6">
+      <div id="tripBannerBox" class="rounded-3xl p-5 md:p-6 bg-gradient-to-r from-ocean-600 to-teal-500 shadow-lg border border-white/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 bg-black/20 px-3 py-1 rounded-full text-xs font-medium text-white/95">
+            <span id="headerIcon">✈️</span>
+            <span id="headerDestination">Bestemming</span>
+            <span>•</span>
+            <span id="headerDates">Datum bereik</span>
+          </div>
+          <div class="flex items-center gap-3 pt-1">
+            <h2 id="headerTripName" class="text-2xl md:text-4xl font-black tracking-tight text-white">Laden...</h2>
+            <button onclick="openTripModal(true)" class="bg-white/20 hover:bg-white/30 text-white text-xs px-3 py-1.5 rounded-xl font-medium transition">✏️ Wijzig reis</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div class="bg-black/25 backdrop-blur-md border border-white/20 rounded-2xl px-6 py-3 text-center min-w-[135px]">
+            <div id="countdownDays" class="text-3xl md:text-4xl font-black text-amber-300">--</div>
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-white/90 mt-0.5">Dagen tot vertrek</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigatie Tabs -->
+      <nav class="flex gap-1.5 overflow-x-auto no-scrollbar mt-5 pb-1">
+        <button onclick="switchTab('overzicht')" data-tab="overzicht" class="tab-btn active whitespace-nowrap px-4 py-2.5 rounded-xl text-xs md:text-sm bg-white/10 hover:bg-white/20 transition">📊 Overzicht & Aftellen</button>
+        <button onclick="switchTab('boekingen')" data-tab="boekingen" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs md:text-sm bg-white/10 hover:bg-white/20 transition">✈️ Boekingen & ID's</button>
+        <button onclick="switchTab('voorbereiding')" data-tab="voorbereiding" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs md:text-sm bg-white/10 hover:bg-white/20 transition">✅ Voorbereiding & Thuis</button>
+        <button onclick="switchTab('bank')" data-tab="bank" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs md:text-sm bg-white/10 hover:bg-white/20 transition">💳 Bank & Kaarten</button>
+        <button onclick="switchTab('medisch')" data-tab="medisch" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs md:text-sm bg-white/10 hover:bg-white/20 transition">🩺 Attesten, Meds & Inentingen</button>
+        <button onclick="switchTab('contacten')" data-tab="contacten" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs md:text-sm bg-white/10 hover:bg-white/20 transition">📇 Contacten & Scanner</button>
+        <button onclick="switchTab('schema')" data-tab="schema" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs md:text-sm bg-white/10 hover:bg-white/20 transition">📅 Dag-tot-Dag (+48u)</button>
+        <button onclick="switchTab('paklijst')" data-tab="paklijst" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs md:text-sm bg-white/10 hover:bg-white/20 transition">🧳 Paklijst</button>
+        <button onclick="switchTab('kosten')" data-tab="kosten" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs md:text-sm bg-white/10 hover:bg-white/20 transition">💶 Totaal Kosten & Budget</button>
+        <button onclick="switchTab('kluis')" data-tab="kluis" class="tab-btn whitespace-nowrap px-4 py-2.5 rounded-xl text-xs md:text-sm bg-white/10 hover:bg-white/20 transition">🔐 Notities & Kluisje</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- HOOFDINHOUD -->
+  <main class="max-w-7xl mx-auto px-4 py-6">
+
+    <!-- 1. TAB: OVERZICHT & AFTELLEN (DASHBOARD) -->
+    <section id="tab-overzicht" class="tab-content space-y-6">
+      <!-- 6 Dashboard KPI Kaarten -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div onclick="switchTab('boekingen')" class="cursor-pointer bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:border-sky-400 transition">
+          <div class="flex justify-between items-center"><span class="text-xs font-semibold text-slate-500">Boekingen & ID</span><span class="text-lg">✈️</span></div>
+          <div id="statBookings" class="text-xl font-extrabold text-slate-800 mt-2">0 items</div>
+          <div id="statBookingsCost" class="text-xs font-medium text-sky-600 mt-1">€ 0 aan boekingen</div>
+        </div>
+
+        <div onclick="switchTab('voorbereiding')" class="cursor-pointer bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:border-sky-400 transition">
+          <div class="flex justify-between items-center"><span class="text-xs font-semibold text-slate-500">Regelzaken</span><span class="text-lg">✅</span></div>
+          <div id="statPrepPct" class="text-xl font-extrabold text-slate-800 mt-2">0% geregeld</div>
+          <div id="statPrepCount" class="text-xs text-slate-500 mt-1">0 van 0 klaar</div>
+        </div>
+
+        <div onclick="switchTab('bank')" class="cursor-pointer bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:border-sky-400 transition">
+          <div class="flex justify-between items-center"><span class="text-xs font-semibold text-slate-500">Bank & Kaarten</span><span class="text-lg">💳</span></div>
+          <div id="statBankCount" class="text-xl font-extrabold text-slate-800 mt-2">0 / 0</div>
+          <div class="text-xs text-slate-500 mt-1">Limieten & Buiten-EU</div>
+        </div>
+
+        <div onclick="switchTab('medisch')" class="cursor-pointer bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:border-sky-400 transition">
+          <div class="flex justify-between items-center"><span class="text-xs font-semibold text-slate-500">Attesten & Meds</span><span class="text-lg">🩺</span></div>
+          <div id="statMedTotal" class="text-xl font-extrabold text-slate-800 mt-2">0 items</div>
+          <div id="statMedSub" class="text-xs text-rose-600 font-medium mt-1">0 inentingen • 0 meds</div>
+        </div>
+
+        <div onclick="switchTab('paklijst')" class="cursor-pointer bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:border-sky-400 transition">
+          <div class="flex justify-between items-center"><span class="text-xs font-semibold text-slate-500">Ingepakt</span><span class="text-lg">🧳</span></div>
+          <div id="statPackPct" class="text-xl font-extrabold text-slate-800 mt-2">0% klaar</div>
+          <div id="statPackCount" class="text-xs text-slate-500 mt-1">0 / 0 items</div>
+        </div>
+
+        <div onclick="switchTab('kosten')" class="cursor-pointer bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:border-emerald-400 transition">
+          <div class="flex justify-between items-center"><span class="text-xs font-semibold text-slate-500">Resterend Budget</span><span class="text-lg">💶</span></div>
+          <div id="statBudgetLeft" class="text-xl font-extrabold text-emerald-600 mt-2">€ 0</div>
+          <div id="statBudgetTotal" class="text-xs text-slate-500 mt-1">Van € 0 budget</div>
+        </div>
+      </div>
+
+      <!-- Snelle Acties & Waarschuwingen -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 space-y-4">
+          <div class="flex justify-between items-center">
+            <div>
+              <h3 class="text-lg font-bold text-slate-800">Snelle Acties & Reiskluis</h3>
+              <p class="text-xs text-slate-500">Beheer al je tickets, paspoorten, inentingen en scans op één centrale plek.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <button onclick="openModal('modalScan')" class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              <span class="text-lg">📷</span><span>Document Scannen</span>
+            </button>
+            <button onclick="openModal('modalBooking')" class="flex items-center gap-2.5 p-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">
+              <span class="text-lg">✈️</span><span>Boeking toevoegen</span>
+            </button>
+            <button onclick="openDocumentModal()" class="flex items-center gap-2.5 p-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+              <span class="text-lg">🛂</span><span>Paspoort / ID / Rijbewijs</span>
+            </button>
+            <button onclick="openModal('modalPersonalDoc')" class="flex items-center gap-2.5 p-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition">
+              <span class="text-lg">🪪</span><span>Persoonlijk Profiel</span>
+            </button>
+            <button onclick="openModal('modalVaccine')" class="flex items-center gap-2.5 p-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+              <span class="text-lg">💉</span><span>Inenting toevoegen</span>
+            </button>
+            <button onclick="openDriveModal()" class="flex items-center gap-2.5 p-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition">
+              <span class="text-lg">☁️</span><span>Drive Sync / JSON</span>
+            </button>
+          </div>
+
+          <!-- Meldingen Balken -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div onclick="switchTab('boekingen')" class="cursor-pointer bg-amber-50 border border-amber-200 rounded-2xl p-3 flex justify-between items-center text-xs text-amber-900">
+              <span>⚠️ Let op geldigheid reisdocumenten</span>
+              <span class="font-bold underline">Controleren →</span>
+            </div>
+            <div onclick="switchTab('medisch')" class="cursor-pointer bg-rose-50 border border-rose-200 rounded-2xl p-3 flex justify-between items-center text-xs text-rose-900">
+              <span>🩺 Check attesten, inentingen & meds</span>
+              <span class="font-bold underline">Bekijken →</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hoogtepunten uit je reisschema -->
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-center mb-3">
+              <h3 class="text-base font-bold text-slate-800">Hoogtepunten Reisschema</h3>
+              <button onclick="switchTab('schema')" class="text-xs text-sky-600 font-semibold hover:underline">Alles bekijken →</button>
+            </div>
+            <div id="overviewTimeline" class="space-y-2.5"></div>
+          </div>
+          <button onclick="add48hCheckinPreset()" class="mt-4 w-full py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold border border-sky-200 transition">
+            ⏰ +48u Online Inchecken inplannen
+          </button>
+        </div>
+      </div>
+    </section>
+    <!-- 2. TAB: BOEKINGEN & REISDOCUMENTEN -->
+    <section id="tab-boekingen" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 flex flex-wrap justify-between items-center gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">Boekingen & Reisdocumenten</h2>
+          <p class="text-xs text-slate-500">Vliegtickets, hotels, autohuur, taxi's, paspoorten en ID-kaarten inclusief kosten en gekoppelde scans.</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="openModal('modalBooking')" class="bg-sky-600 hover:bg-sky-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm">+ Boeking toevoegen</button>
+          <button onclick="openDocumentModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm">+ Paspoort / ID / Rijbewijs</button>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+        <h3 class="text-base font-bold text-slate-800 mb-4">🛂 Paspoorten, ID-kaarten & Rijbewijzen</h3>
+        <div id="documentsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+        <h3 class="text-base font-bold text-slate-800 mb-4">✈️ Gereserveerde Boekingen & Vervoer</h3>
+        <div id="bookingsList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- 3. TAB: VOORBEREIDING & THUISBLIJVERS -->
+    <section id="tab-voorbereiding" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800">Reisvoorbereiding & Thuisblijvers-Checklist</h2>
+            <p id="prepHeaderSub" class="text-xs text-slate-500">0 van 0 regelzaken afgerond • Tip: Denk aan ziekenkas, verzekering & nutsvoorzieningen thuis</p>
+          </div>
+          <button onclick="loadDefaultPrep()" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-3.5 py-2 rounded-xl text-xs font-semibold">✨ Standaard voorbereidingslijst laden</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="newPrepInput" type="text" placeholder="Nieuwe regelzaak toevoegen (bijv. Reisverzekering checken)..." class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm" />
+          <button onclick="addSimpleItem('prepChecklist', 'newPrepInput')" class="bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-semibold">Toevoegen</button>
+        </div>
+        <div id="prepList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- 4. TAB: BANK & FINANCIËLE ZAKEN -->
+    <section id="tab-bank" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800">Bank & Financiële Zaken</h2>
+            <p class="text-xs text-slate-500">Beheer kaartlimieten, ontgrendeling voor gebruik buiten de EU-zone, kredietkaartaanvragen en reisvaluta.</p>
+          </div>
+          <button onclick="loadDefaultBank()" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-3.5 py-2 rounded-xl text-xs font-semibold">✨ Standaard bankchecklist laden</button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="quickAddBank('🌍 Kaart buiten EU ontgrendelen')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-1.5 rounded-lg font-medium">+ Kaart buiten EU ontgrendelen</button>
+          <button onclick="quickAddBank('📈 Limiet verhogen')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-1.5 rounded-lg font-medium">+ Limiet verhogen</button>
+          <button onclick="quickAddBank('💳 Kredietkaart aanvragen / checken')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-1.5 rounded-lg font-medium">+ Kredietkaart aanvragen</button>
+          <button onclick="quickAddBank('💱 Vreemde valuta / Wise kaart laden')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-1.5 rounded-lg font-medium">+ Vreemde valuta / Wise</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="newBankInput" type="text" placeholder="Eigen bankzaak toevoegen..." class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm" />
+          <button onclick="addSimpleItem('bankingItems', 'newBankInput')" class="bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-semibold">Toevoegen</button>
+        </div>
+        <div id="bankList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- 5. TAB: ATTESTEN, MEDICATIE & INENTINGEN -->
+    <section id="tab-medisch" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">Attesten, Medicatie & Inentingen</h2>
+          <p class="text-xs text-slate-500">Beheer vaccinaties (met bijhorende documenten), medische verklaringen en reisapotheek.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openModal('modalVaccine')" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">+ Inenting toevoegen</button>
+          <button onclick="openModal('modalCert')" class="bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">+ Attest toevoegen</button>
+          <button onclick="openModal('modalMed')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">+ Medicijn toevoegen</button>
+          <button onclick="loadDefaultMeds()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold">✨ Basis-reisapotheek laden</button>
+        </div>
+      </div>
+
+      <!-- NIEUW: Inentingen & Vaccinaties -->
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-rose-200">
+        <h3 class="text-base font-bold text-rose-900 mb-3">💉 Inentingen & Vaccinatiebewijzen</h3>
+        <div id="vaccinesList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+        <h3 class="text-base font-bold text-slate-800 mb-3">📋 Attesten & Medische / Reisverklaringen</h3>
+        <div id="certsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+        <h3 class="text-base font-bold text-slate-800 mb-3">💊 Medicatie & Reisinname</h3>
+        <div id="medsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- 6. TAB: CONTACTEN, PERSOONLIJKE DOCUMENTEN & SCANNER -->
+    <section id="tab-contacten" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">Contacten & Gescande Documenten</h2>
+          <p class="text-xs text-slate-500">Persoonlijke documenten (pasfoto & contactgegevens), reiscontacten en camera-scanner / bestanden uit map.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openModal('modalPersonalDoc')" class="bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">+ Persoonlijk Profiel & Pasfoto</button>
+          <button onclick="openModal('modalContact')" class="bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">+ Contact toevoegen</button>
+          <button onclick="openModal('modalScan')" class="bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold">📷 Document Scannen / Map</button>
+        </div>
+      </div>
+
+      <!-- NIEUWE CATEGORIE: Persoonlijke documenten en Contactgegevens -->
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-teal-200">
+        <h3 class="text-base font-bold text-teal-900 mb-1">🪪 Persoonlijke Documenten & Contactgegevens</h3>
+        <p class="text-xs text-slate-500 mb-4">Pasfoto met bijhorende naam, familienaam, adres, telefoonnummer en e-mailadres.</p>
+        <div id="personalDocsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+        <h3 class="text-base font-bold text-slate-800 mb-3">📞 Verzamelde Contactgegevens (Luchtvaart, Autohuur, Verblijf & Hulplijnen)</h3>
+        <div id="contactsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80">
+        <h3 class="text-base font-bold text-slate-800 mb-3">🗂️ Ingescande Documenten (Camera & Bestanden uit Map)</h3>
+        <div id="scannedDocsList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- 7. TAB: DAG-TOT-DAG REISSCHEMA (+48u VOOR VERTREK) -->
+    <section id="tab-schema" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">Dag-tot-Dag Reisschema (incl. 48u vooraf)</h2>
+          <p class="text-xs text-slate-500">Begint automatisch 2 dagen vóór je vertrekdatum zodat je online check-ins en voorbereidingen kunt inplannen.</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="add48hCheckinPreset()" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-bold">⏰ +48u Online Inchecken plannen</button>
+          <button onclick="openModal('modalActivity')" class="bg-sky-600 hover:bg-sky-700 text-white px-4 py-2 rounded-xl text-xs font-bold">+ Activiteit toevoegen</button>
+        </div>
+      </div>
+      <div id="itineraryDaysList" class="space-y-4"></div>
+    </section>
+
+    <!-- 8. TAB: PAKLIJST -->
+    <section id="tab-paklijst" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800">Jouw Paklijst</h2>
+            <p id="packHeaderSub" class="text-xs text-slate-500">0 van 0 items ingepakt</p>
+          </div>
+          <button onclick="loadDefaultPacking()" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-3.5 py-2 rounded-xl text-xs font-semibold">✨ Standaard paklijst laden</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="newPackInput" type="text" placeholder="Item toevoegen (bijv. Paspoort, Wereldstekker, Zonnebrand)..." class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm" />
+          <button onclick="addSimpleItem('packing', 'newPackInput')" class="bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-semibold">Toevoegen</button>
+        </div>
+        <div id="packingList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- 9. TAB: TOTAAL KOSTEN & BUDGET -->
+    <section id="tab-kosten" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 space-y-5">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800">Totaal Kostenoverzicht & Budget</h2>
+            <p class="text-xs text-slate-500">Alle boekingen, documenten, medische kosten, activiteiten en losse uitgaven samengevoegd.</p>
+          </div>
+          <div class="flex gap-2">
+            <input id="expTitle" type="text" placeholder="Omschrijving losse uitgave" class="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            <input id="expCost" type="number" step="0.01" placeholder="Bedrag €" class="border border-slate-300 rounded-xl px-3 py-2 text-sm w-28" />
+            <button onclick="addExpense()" class="bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-semibold">+ Losse uitgave</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-2xl bg-slate-50 border">
+            <div class="text-xs text-slate-500">Totaal Reisbudget</div>
+            <div id="costTotalBudget" class="text-2xl font-black text-slate-800 mt-1">€ 0,00</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200">
+            <div class="text-xs text-sky-700">Totaal Geboekt & Uitgegeven</div>
+            <div id="costTotalSpent" class="text-2xl font-black text-sky-800 mt-1">€ 0,00</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="text-xs text-emerald-700">Nog Beschikbaar</div>
+            <div id="costRemaining" class="text-2xl font-black text-emerald-700 mt-1">€ 0,00</div>
+          </div>
+        </div>
+
+        <!-- Voortgangsbalk Budget -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs font-semibold">
+            <span>Totaal budgetverbruik</span>
+            <span id="budgetPctText">0%</span>
+          </div>
+          <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden border">
+            <div id="budgetProgressBar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="allCostItemsList" class="space-y-2 pt-2"></div>
+      </div>
+    </section>
+
+    <!-- 10. TAB: NOTITIES & DOCUMENTEN KLUISJE -->
+    <section id="tab-kluis" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">Notities & Documenten Kluisje</h2>
+          <p class="text-xs text-slate-500">Bewaar vluchtnummers, reserveringscodes, hoteladressen en noodnummers overzichtelijk op kaarten.</p>
+        </div>
+        <button onclick="openModal('modalVault')" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold">+ Nieuwe kaart / notitie</button>
+      </div>
+      <div id="vaultList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+  </main>
+  <!-- MODALS -->
+  <!-- 1. Google Drive & JSON Back-up -->
+  <div id="modalDrive" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold">☁️ Google Drive Sync & JSON Back-up</h3>
+        <button onclick="closeModal('modalDrive')" class="text-slate-400 hover:text-slate-700 text-2xl">&times;</button>
+      </div>
+      <div class="bg-sky-50 border border-sky-200 p-4 rounded-2xl space-y-3">
+        <div class="font-bold text-sky-900 text-sm">Automatische Google Drive Synchronisatie</div>
+        <p class="text-xs text-slate-600">Plak hier eenmalig jouw Google Client ID (uit Google Cloud Console) om je reizen automatisch tussen Windows en Android te synchroniseren.</p>
+        <input id="googleClientIdInput" type="text" placeholder="Plak jouw Client ID (bijv. 12345...apps.googleusercontent.com)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono bg-white" />
+        <div class="flex flex-wrap gap-2">
+          <button onclick="saveGoogleClientId()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">Client ID Opslaan</button>
+          <button onclick="connectGoogleDrive()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl">🔗 Koppel & Synchroniseer Nu</button>
+        </div>
+        <div id="driveLog" class="text-xs text-slate-600 font-medium">Status: Lokaal opgeslagen (niet gekoppeld)</div>
+      </div>
+      <div class="border-t pt-4 space-y-2">
+        <div class="font-bold text-sm">Handmatige JSON Back-up (Bestaande bestanden laden)</div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportJSON()" class="bg-slate-800 text-white text-xs px-3.5 py-2 rounded-xl font-medium">⬇️ Exporteer back-up (.json)</button>
+          <label class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs px-3.5 py-2 rounded-xl cursor-pointer font-medium">
+            ⬆️ Importeer back-up (.json)
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Nieuwe Reis / Bewerken -->
+  <div id="modalTrip" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <form onsubmit="saveTrip(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl">
+      <h3 id="tripModalTitle" class="text-lg font-bold">Vakantie Plannen</h3>
+      <input type="hidden" id="editTripMode" value="new" />
+      <input id="tripNameInput" required placeholder="Naam van de vakantie (bijv. Zomervakantie Filipijnen) *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <div class="grid grid-cols-3 gap-2">
+        <input id="tripIconInput" value="✈️" class="border rounded-xl px-3 py-2 text-sm text-center" />
+        <input id="tripDestInput" required placeholder="Bestemming *" class="col-span-2 border rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="text-xs text-slate-500">Vertrekdatum *</label><input id="tripStartInput" type="date" required class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Terugkomstdatum *</label><input id="tripEndInput" type="date" required class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="text-xs text-slate-500">Totaal Budget (€)</label><input id="tripBudgetInput" type="number" class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+        <div>
+          <label class="text-xs text-slate-500">Themakleur</label>
+          <select id="tripThemeInput" class="w-full border rounded-xl px-2 py-2 text-xs">
+            <option value="from-ocean-600 to-teal-500">Oceaan Blauw</option>
+            <option value="from-amber-500 to-orange-600">Zonnig Oranje</option>
+            <option value="from-emerald-600 to-teal-700">Tropisch Groen</option>
+            <option value="from-indigo-600 to-purple-600">Avond Paars</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-between pt-2">
+        <button type="button" id="deleteTripBtn" onclick="deleteCurrentTrip()" class="text-rose-600 text-xs font-semibold">Reis verwijderen</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('modalTrip')" class="px-4 py-2 text-sm">Annuleren</button>
+          <button type="submit" class="bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-bold">Opslaan</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- 3. Persoonlijke Documenten & Contactgegevens (NIEUW) -->
+  <div id="modalPersonalDoc" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <form onsubmit="savePersonalDoc(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <h3 class="text-lg font-bold">🪪 Persoonlijk Profiel & Pasfoto</h3>
+      <div class="flex items-center gap-3">
+        <img id="personalPhotoPreview" src="64.png" class="w-16 h-16 rounded-2xl object-cover border bg-slate-100" />
+        <label class="bg-teal-50 border border-teal-200 text-teal-800 text-xs px-3 py-2 rounded-xl cursor-pointer font-semibold">
+          📷 Kies Pasfoto / Camera
+          <input type="file" accept="image/*" capture="user" onchange="previewImageFile(event, 'personalPhotoPreview', 'personalPhotoData')" class="hidden" />
+        </label>
+        <input type="hidden" id="personalPhotoData" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="pFirstName" required placeholder="Voornaam *" class="border rounded-xl px-3 py-2 text-sm" />
+        <input id="pLastName" required placeholder="Familienaam *" class="border rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <input id="pAddress" placeholder="Adres (Straat, Postcode, Gemeente)" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="pPhone" type="tel" placeholder="Telefoonnummer" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="pEmail" type="email" placeholder="E-mailadres" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="pExtra" placeholder="Extra (Rijksregisternr / Bloedgroep)" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalPersonalDoc')" class="px-4 py-2 text-sm">Annuleren</button>
+        <button type="submit" class="bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-bold">Opslaan</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 4. Paspoort / ID / Rijbewijs + Document Koppeling (NIEUW) -->
+  <div id="modalDocument" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <form onsubmit="saveDocument(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <h3 class="text-lg font-bold">🛂 Paspoort / ID / Rijbewijs</h3>
+      <input id="docHolder" required placeholder="Naam reiziger *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <select id="docType" class="w-full border rounded-xl px-3 py-2 text-sm">
+        <option value="Paspoort">🛂 Paspoort (Reispas)</option>
+        <option value="Identiteitskaart">🪪 Identiteitskaart (eID)</option>
+        <option value="Rijbewijs">🚗 Rijbewijs</option>
+        <option value="Internationaal Rijbewijs">🌍 Internationaal Rijbewijs</option>
+        <option value="Visum / eTravel">📄 Visum / eTravel / ESTA</option>
+      </select>
+      <input id="docNumber" required placeholder="Documentnummer *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="text-xs text-slate-500">Vervaldatum *</label><input id="docExpiry" type="date" required class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Kosten (€)</label><input id="docCost" type="number" step="0.01" value="0" class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+      </div>
+      <div class="bg-indigo-50 p-3 rounded-2xl space-y-2 border border-indigo-100">
+        <div class="text-xs font-bold text-indigo-900">📎 Bijhorend document toevoegen of koppelen</div>
+        <select id="docLinkedScan" class="w-full border rounded-xl px-2 py-1.5 text-xs bg-white">
+          <option value="">-- Kies uit al gescande documenten --</option>
+        </select>
+        <label class="block text-center bg-white border border-indigo-200 text-indigo-700 text-xs py-2 rounded-xl cursor-pointer font-semibold">
+          📁 Of upload nieuw bestand / foto
+          <input type="file" accept="image/*,.pdf" onchange="handleDirectFileAttach(event, 'docAttachedFile', 'docAttachedName')" class="hidden" />
+        </label>
+        <input type="hidden" id="docAttachedFile" />
+        <div id="docAttachedName" class="text-xs text-slate-500 truncate"></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalDocument')" class="px-4 py-2 text-sm">Annuleren</button>
+        <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-xl text-sm font-bold">Opslaan</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 5. Inentingen & Vaccinaties (NIEUW) -->
+  <div id="modalVaccine" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <form onsubmit="saveVaccine(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <h3 class="text-lg font-bold">💉 Inenting / Vaccinatie Toevoegen</h3>
+      <input id="vacName" required placeholder="Naam vaccin (bijv. Hepatitis A, DTP, Rabiës) *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="vacTraveler" required placeholder="Reiziger *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="text-xs text-slate-500">Datum inenting *</label><input id="vacDate" type="date" required class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+        <div><label class="text-xs text-slate-500">Geldig tot / Herhaling</label><input id="vacValidUntil" type="date" class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="vacLocation" placeholder="Arts / Tropisch Instituut" class="border rounded-xl px-3 py-2 text-sm" />
+        <input id="vacCost" type="number" step="0.01" placeholder="Kosten (€)" class="border rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <div class="bg-rose-50 p-3 rounded-2xl space-y-2 border border-rose-100">
+        <div class="text-xs font-bold text-rose-900">📎 Vaccinatiebewijs / Gele boekje bijvoegen</div>
+        <label class="block text-center bg-white border border-rose-200 text-rose-700 text-xs py-2 rounded-xl cursor-pointer font-semibold">
+          📷 Foto maken of bestand kiezen
+          <input type="file" accept="image/*,.pdf" onchange="handleDirectFileAttach(event, 'vacAttachedFile', 'vacAttachedName')" class="hidden" />
+        </label>
+        <input type="hidden" id="vacAttachedFile" />
+        <div id="vacAttachedName" class="text-xs text-slate-500 truncate"></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalVaccine')" class="px-4 py-2 text-sm">Annuleren</button>
+        <button type="submit" class="bg-rose-600 text-white px-4 py-2 rounded-xl text-sm font-bold">Opslaan</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 6. Boeking, Activiteit, Contact, Scan, Attest, Medicijn, Kluis -->
+  <div id="modalBooking" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <form onsubmit="saveBooking(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl">
+      <h3 class="text-lg font-bold">✈️ Boeking Toevoegen</h3>
+      <select id="bookCat" class="w-full border rounded-xl px-3 py-2 text-sm">
+        <option value="Vlucht">✈️ Vliegticket</option><option value="Hotel">🏨 Hotel / Accommodatie</option>
+        <option value="Autohuur">🚗 Autohuur</option><option value="Taxi">🚕 Taxi / Transfer</option><option value="Ferry">⛴️ Trein / Ferry</option>
+      </select>
+      <input id="bookTitle" required placeholder="Maatschappij / Hotelnaam *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="bookRef" placeholder="Boekingsnummer / Referentie" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="bookDate" type="date" required class="border rounded-xl px-3 py-2 text-sm" />
+        <input id="bookTime" type="time" value="10:00" class="border rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <input id="bookCost" type="number" step="0.01" placeholder="Totale Kosten (€)" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modalBooking')" class="px-4 py-2 text-sm">Annuleren</button><button type="submit" class="bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-bold">Opslaan</button></div>
+    </form>
+  </div>
+
+  <div id="modalActivity" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <form onsubmit="saveActivity(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl">
+      <h3 class="text-lg font-bold">📅 Activiteit / Online Check-in Plannen</h3>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="actDate" type="date" required class="border rounded-xl px-3 py-2 text-sm" />
+        <input id="actTime" type="time" value="09:00" class="border rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <input id="actTitle" required placeholder="Titel (bijv. Online inchecken vlucht 48u vooraf) *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="actLocation" placeholder="Locatie / Adres / App" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="actCost" type="number" step="0.01" placeholder="Kosten (€)" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modalActivity')" class="px-4 py-2 text-sm">Annuleren</button><button type="submit" class="bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-bold">Opslaan</button></div>
+    </form>
+  </div>
+
+  <div id="modalContact" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <form onsubmit="saveContact(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl">
+      <h3 class="text-lg font-bold">📞 Reiscontact Toevoegen</h3>
+      <input id="conName" required placeholder="Bedrijf / Hotel / Hulplijn *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="conPhone" placeholder="Telefoonnummer" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="conEmail" placeholder="E-mailadres" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="conAddress" placeholder="Adres" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modalContact')" class="px-4 py-2 text-sm">Annuleren</button><button type="submit" class="bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-bold">Opslaan</button></div>
+    </form>
+  </div>
+
+  <div id="modalScan" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <form onsubmit="saveScan(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl">
+      <h3 class="text-lg font-bold">📷 Document Scannen of Bestand uit Map</h3>
+      <input id="scanTitle" required placeholder="Titel van document *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <label class="block text-center bg-slate-100 border-2 border-dashed border-slate-300 p-4 rounded-2xl cursor-pointer text-sm">
+        📁 Kies bestand uit map of maak foto met camera
+        <input type="file" accept="image/*,.pdf" capture="environment" required onchange="handleDirectFileAttach(event, 'scanFileData', 'scanFileName')" class="hidden" />
+      </label>
+      <input type="hidden" id="scanFileData" />
+      <div id="scanFileName" class="text-xs text-emerald-700 font-semibold"></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modalScan')" class="px-4 py-2 text-sm">Annuleren</button><button type="submit" class="bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-bold">Opslaan</button></div>
+    </form>
+  </div>
+
+  <div id="modalCert" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <form onsubmit="saveCert(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl">
+      <h3 class="text-lg font-bold">📋 Medisch Attest / Verklaring</h3>
+      <input id="certTitle" required placeholder="Titel attest (bijv. Schengen-verklaring) *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="certTraveler" required placeholder="Reiziger *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="certExpiry" type="date" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="certCost" type="number" step="0.01" placeholder="Kosten (€)" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modalCert')" class="px-4 py-2 text-sm">Annuleren</button><button type="submit" class="bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-bold">Opslaan</button></div>
+    </form>
+  </div>
+
+  <div id="modalMed" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <form onsubmit="saveMed(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl">
+      <h3 class="text-lg font-bold">💊 Medicatie Toevoegen</h3>
+      <input id="medName" required placeholder="Naam medicijn *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="medDose" placeholder="Dosering / Aantal mee" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <input id="medCost" type="number" step="0.01" placeholder="Kosten (€)" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modalMed')" class="px-4 py-2 text-sm">Annuleren</button><button type="submit" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-bold">Opslaan</button></div>
+    </form>
+  </div>
+
+  <div id="modalVault" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <form onsubmit="saveVault(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl">
+      <h3 class="text-lg font-bold">🔐 Nieuwe Kaart / Notitie in Kluisje</h3>
+      <select id="vaultType" class="w-full border rounded-xl px-3 py-2 text-sm">
+        <option value="🚨 Noodnummers">🚨 Noodnummers & Verzekering</option>
+        <option value="✈️ Vlucht & Vervoer">✈️ Vlucht & Vervoer</option>
+        <option value="🏨 Accommodatie">🏨 Accommodatie</option>
+        <option value="📝 Algemene Notitie">📝 Algemene Notitie</option>
+      </select>
+      <input id="vaultTitle" required placeholder="Titel *" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <textarea id="vaultContent" required rows="4" placeholder="Gegevens, codes, telefoonnummers..." class="w-full border rounded-xl px-3 py-2 text-sm"></textarea>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modalVault')" class="px-4 py-2 text-sm">Annuleren</button><button type="submit" class="bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-bold">Opslaan</button></div>
+    </form>
+  </div>
+  <script>
+    const STORAGE_KEY = 'vakantieplanner_pro_v2';
+    const CLIENT_ID_KEY = 'vp_google_client_id';
+    const DRIVE_FILE_NAME = 'vakantieplanner-sync.json';
+    let tokenClient = null, accessToken = null, driveFileId = null, deferredPrompt = null;
+
+    let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      activeTripId: "trip-1797417456394",
+      trips: [{
+        id: "trip-1797417456394", name: "Zomervakantie Filipijnen", destination: "Manilla", icon: "✈️",
+        startDate: "2027-07-05", endDate: "2027-08-21", budget: 6500, theme: "from-ocean-600 to-teal-500",
+        bookings: [], documents: [], prepChecklist: [], bankingItems: [],
+        contacts: [], personalDocs: [], scannedDocs: [], certificates: [],
+        vaccines: [], medications: [], activities: [], expenses: [], packing: [], vault: []
+      }]
+    };
+
+    function getActiveTrip() {
+      let t = appData.trips.find(x => x.id === appData.activeTripId) || appData.trips[0];
+      ['bookings','documents','prepChecklist','bankingItems','contacts','personalDocs','scannedDocs','certificates','vaccines','medications','activities','expenses','packing','vault'].forEach(k => { if (!t[k]) t[k] = []; });
+      return t;
+    }
+
+    function saveData(skipDrive = false) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      renderAll();
+      if (!skipDrive && accessToken) syncToGoogleDrive();
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+    }
+
+    function openModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+    function openDocumentModal() {
+      const sel = document.getElementById('docLinkedScan');
+      const trip = getActiveTrip();
+      sel.innerHTML = '<option value="">-- Kies uit al gescande documenten --</option>' +
+        trip.scannedDocs.map(s => `<option value="${s.id}">${s.title}</option>`).join('');
+      openModal('modalDocument');
+    }
+
+    function openDriveModal() {
+      document.getElementById('googleClientIdInput').value = localStorage.getItem(CLIENT_ID_KEY) || '';
+      openModal('modalDrive');
+    }
+
+    function openTripModal(isEdit) {
+      const t = getActiveTrip();
+      document.getElementById('editTripMode').value = isEdit ? 'edit' : 'new';
+      document.getElementById('tripModalTitle').textContent = isEdit ? 'Vakantie Bewerken' : 'Nieuwe Vakantie Plannen';
+      document.getElementById('deleteTripBtn').style.display = isEdit && appData.trips.length > 1 ? 'inline' : 'none';
+      document.getElementById('tripNameInput').value = isEdit ? t.name : '';
+      document.getElementById('tripIconInput').value = isEdit ? (t.icon || '✈️') : '✈️';
+      document.getElementById('tripDestInput').value = isEdit ? t.destination : '';
+      document.getElementById('tripStartInput').value = isEdit ? t.startDate : '';
+      document.getElementById('tripEndInput').value = isEdit ? t.endDate : '';
+      document.getElementById('tripBudgetInput').value = isEdit ? t.budget : 2000;
+      document.getElementById('tripThemeInput').value = isEdit ? (t.theme || 'from-ocean-600 to-teal-500') : 'from-ocean-600 to-teal-500';
+      openModal('modalTrip');
+    }
+
+    function saveTrip(e) {
+      e.preventDefault();
+      const mode = document.getElementById('editTripMode').value;
+      if (mode === 'edit') {
+        const t = getActiveTrip();
+        t.name = document.getElementById('tripNameInput').value;
+        t.icon = document.getElementById('tripIconInput').value || '✈️';
+        t.destination = document.getElementById('tripDestInput').value;
+        t.startDate = document.getElementById('tripStartInput').value;
+        t.endDate = document.getElementById('tripEndInput').value;
+        t.budget = Number(document.getElementById('tripBudgetInput').value) || 0;
+        t.theme = document.getElementById('tripThemeInput').value;
+      } else {
+        const id = 'trip-' + Date.now();
+        appData.trips.push({
+          id, name: document.getElementById('tripNameInput').value, icon: document.getElementById('tripIconInput').value || '✈️',
+          destination: document.getElementById('tripDestInput').value, startDate: document.getElementById('tripStartInput').value,
+          endDate: document.getElementById('tripEndInput').value, budget: Number(document.getElementById('tripBudgetInput').value) || 0,
+          theme: document.getElementById('tripThemeInput').value,
+          bookings: [], documents: [], prepChecklist: [], bankingItems: [], contacts: [], personalDocs: [], scannedDocs: [], certificates: [], vaccines: [], medications: [], activities: [], expenses: [], packing: [], vault: []
+        });
+        appData.activeTripId = id;
+      }
+      closeModal('modalTrip'); saveData();
+    }
+
+    function switchTrip(id) { appData.activeTripId = id; saveData(); }
+    function deleteCurrentTrip() {
+      if (appData.trips.length <= 1) return;
+      appData.trips = appData.trips.filter(t => t.id !== appData.activeTripId);
+      appData.activeTripId = appData.trips[0].id;
+      closeModal('modalTrip'); saveData();
+    }
+
+    function previewImageFile(e, imgId, hiddenId) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { document.getElementById(imgId).src = reader.result; document.getElementById(hiddenId).value = reader.result; };
+      reader.readAsDataURL(file);
+    }
+    function handleDirectFileAttach(e, hiddenId, labelId) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { document.getElementById(hiddenId).value = reader.result; document.getElementById(labelId).textContent = 'Gekozen: ' + file.name; };
+      reader.readAsDataURL(file);
+    }
+
+    // Opslaan van alle items
+    function savePersonalDoc(e) {
+      e.preventDefault();
+      getActiveTrip().personalDocs.push({
+        id: 'pdoc-' + Date.now(), photo: document.getElementById('personalPhotoData').value || '64.png',
+        firstName: document.getElementById('pFirstName').value, lastName: document.getElementById('pLastName').value,
+        address: document.getElementById('pAddress').value, phone: document.getElementById('pPhone').value,
+        email: document.getElementById('pEmail').value, extra: document.getElementById('pExtra').value
+      });
+      e.target.reset(); closeModal('modalPersonalDoc'); saveData();
+    }
+
+    function saveDocument(e) {
+      e.preventDefault();
+      getActiveTrip().documents.push({
+        id: 'doc-' + Date.now(), holder: document.getElementById('docHolder').value,
+        type: document.getElementById('docType').value, number: document.getElementById('docNumber').value,
+        expiry: document.getElementById('docExpiry').value, cost: Number(document.getElementById('docCost').value) || 0,
+        linkedScanId: document.getElementById('docLinkedScan').value, fileData: document.getElementById('docAttachedFile').value
+      });
+      e.target.reset(); document.getElementById('docAttachedName').textContent = ''; closeModal('modalDocument'); saveData();
+    }
+
+    function saveVaccine(e) {
+      e.preventDefault();
+      getActiveTrip().vaccines.push({
+        id: 'vac-' + Date.now(), name: document.getElementById('vacName').value,
+        traveler: document.getElementById('vacTraveler').value, date: document.getElementById('vacDate').value,
+        validUntil: document.getElementById('vacValidUntil').value, location: document.getElementById('vacLocation').value,
+        cost: Number(document.getElementById('vacCost').value) || 0, fileData: document.getElementById('vacAttachedFile').value
+      });
+      e.target.reset(); document.getElementById('vacAttachedName').textContent = ''; closeModal('modalVaccine'); saveData();
+    }
+
+    function saveBooking(e) {
+      e.preventDefault();
+      getActiveTrip().bookings.push({
+        id: 'bk-' + Date.now(), category: document.getElementById('bookCat').value,
+        title: document.getElementById('bookTitle').value, ref: document.getElementById('bookRef').value,
+        date: document.getElementById('bookDate').value, time: document.getElementById('bookTime').value,
+        cost: Number(document.getElementById('bookCost').value) || 0
+      });
+      e.target.reset(); closeModal('modalBooking'); saveData();
+    }
+
+    function saveActivity(e) {
+      e.preventDefault();
+      getActiveTrip().activities.push({
+        id: 'act-' + Date.now(), date: document.getElementById('actDate').value,
+        time: document.getElementById('actTime').value, title: document.getElementById('actTitle').value,
+        location: document.getElementById('actLocation').value, cost: Number(document.getElementById('actCost').value) || 0
+      });
+      e.target.reset(); closeModal('modalActivity'); saveData();
+    }
+
+    function add48hCheckinPreset() {
+      const t = getActiveTrip(); if (!t.startDate) return;
+      const d = new Date(t.startDate); d.setDate(d.getDate() - 2);
+      t.activities.push({ id: 'act-' + Date.now(), date: d.toISOString().split('T')[0], time: '09:00', title: '⏰ Online inchecken vlucht (48u voor vertrek)', location: 'App luchtvaartmaatschappij', cost: 0 });
+      saveData(); switchTab('schema');
+    }
+
+    function saveContact(e) {
+      e.preventDefault();
+      getActiveTrip().contacts.push({
+        id: 'con-' + Date.now(), name: document.getElementById('conName').value,
+        phone: document.getElementById('conPhone').value, email: document.getElementById('conEmail').value, address: document.getElementById('conAddress').value
+      });
+      e.target.reset(); closeModal('modalContact'); saveData();
+    }
+
+    function saveScan(e) {
+      e.preventDefault();
+      getActiveTrip().scannedDocs.push({
+        id: 'scan-' + Date.now(), title: document.getElementById('scanTitle').value, fileData: document.getElementById('scanFileData').value
+      });
+      e.target.reset(); document.getElementById('scanFileName').textContent = ''; closeModal('modalScan'); saveData();
+    }
+
+    function saveCert(e) {
+      e.preventDefault();
+      getActiveTrip().certificates.push({
+        id: 'cert-' + Date.now(), title: document.getElementById('certTitle').value,
+        traveler: document.getElementById('certTraveler').value, expiry: document.getElementById('certExpiry').value, cost: Number(document.getElementById('certCost').value) || 0
+      });
+      e.target.reset(); closeModal('modalCert'); saveData();
+    }
+
+    function saveMed(e) {
+      e.preventDefault();
+      getActiveTrip().medications.push({
+        id: 'med-' + Date.now(), name: document.getElementById('medName').value,
+        dose: document.getElementById('medDose').value, cost: Number(document.getElementById('medCost').value) || 0
+      });
+      e.target.reset(); closeModal('modalMed'); saveData();
+    }
+
+    function saveVault(e) {
+      e.preventDefault();
+      getActiveTrip().vault.push({
+        id: 'vlt-' + Date.now(), type: document.getElementById('vaultType').value,
+        title: document.getElementById('vaultTitle').value, content: document.getElementById('vaultContent').value
+      });
+      e.target.reset(); closeModal('modalVault'); saveData();
+    }
+
+    // Standaard checklists & snelknoppen
+    function loadDefaultPrep() {
+      const items = ['🛂 Geldigheid paspoorten (min. 6 mnd na terugkomst) checken', '🏥 Reisverzekering & ziekenfonds (werelddekking) nakijken', '🏠 Verwarming, water & lichten thuis regelen', '📬 Buren / familie vragen voor brievenbus & planten', '📱 Roaming / eSIM voor buitenland regelen'];
+      const t = getActiveTrip();
+      items.forEach(txt => t.prepChecklist.push({ id: 'it-' + Date.now() + Math.random(), text: txt, done: false }));
+      saveData();
+    }
+    function loadDefaultBank() {
+      const items = ['🌍 Bankkaarten openstellen voor gebruik buiten Europa', '📈 Daglimiet betaalkaart & kredietkaart tijdelijk verhogen', '💳 Pincode & vervaldatum kredietkaart controleren', '🛡 Noodnummer Card Stop (+32 78 170 170) opslaan'];
+      const t = getActiveTrip();
+      items.forEach(txt => t.bankingItems.push({ id: 'it-' + Date.now() + Math.random(), text: txt, done: false }));
+      saveData();
+    }
+    function quickAddBank(txt) { getActiveTrip().bankingItems.push({ id: 'it-' + Date.now(), text: txt, done: false }); saveData(); }
+    function loadDefaultMeds() {
+      const meds = [{ name: 'Paracetamol / Ibuprofen', dose: '1 doosje', cost: 0 }, { name: 'Diarreeremmer & ORS', dose: '1 verpakking', cost: 0 }, { name: 'Muggenspray (DEET 50%)', dose: '2 flesjes', cost: 0 }, { name: 'Pleisters & ontsmettingsmiddel', dose: 'Reis EHBO-set', cost: 0 }];
+      const t = getActiveTrip();
+      meds.forEach(m => t.medications.push({ id: 'med-' + Date.now() + Math.random(), ...m }));
+      saveData();
+    }
+    function loadDefaultPacking() {
+      const items = ['🛂 Paspoort & kopieën', '🔌 Wereldstekker & powerbank', '👕 Luchtige kleding & regenjas', '🧴 Zonnebrand & toiletartikelen', '🕶 Zonnebril & pet', '🎧 Oordopjes / koptelefoon voor vlucht'];
+      const t = getActiveTrip();
+      items.forEach(txt => t.packing.push({ id: 'it-' + Date.now() + Math.random(), text: txt, done: false }));
+      saveData();
+    }
+
+    function addSimpleItem(listKey, inputId) {
+      const inp = document.getElementById(inputId); if (!inp.value.trim()) return;
+      getActiveTrip()[listKey].push({ id: 'it-' + Date.now(), text: inp.value.trim(), done: false });
+      inp.value = ''; saveData();
+    }
+    function toggleSimpleItem(listKey, id) {
+      const item = getActiveTrip()[listKey].find(x => x.id === id); if (item) item.done = !item.done; saveData();
+    }
+    function addExpense() {
+      const title = document.getElementById('expTitle').value.trim();
+      const cost = Number(document.getElementById('expCost').value) || 0;
+      if (!title) return;
+      getActiveTrip().expenses.push({ id: 'exp-' + Date.now(), title, cost });
+      document.getElementById('expTitle').value = ''; document.getElementById('expCost').value = ''; saveData();
+    }
+    function removeItem(listKey, id) { const t = getActiveTrip(); t[listKey] = t[listKey].filter(x => x.id !== id); saveData(); }
+    function viewAttachment(dataUrl) {
+      if (!dataUrl) return alert('Geen bestand gekoppeld.');
+      const w = window.open(); w.document.write(`<iframe src="${dataUrl}" frameborder="0" style="border:0;width:100%;height:100%;" allowfullscreen></iframe>`);
+    }
+
+    // RENDER DASHBOARD & ALLE TABBLADEN
+    function renderAll() {
+      const t = getActiveTrip();
+      document.getElementById('tripSelector').innerHTML = appData.trips.map(tr => `<option value="${tr.id}" ${tr.id === t.id ? 'selected' : ''} class="text-slate-900">${tr.name}</option>`).join('');
+      document.getElementById('headerTripName').textContent = t.name;
+      document.getElementById('headerIcon').textContent = t.icon || '✈️';
+      document.getElementById('headerDestination').textContent = t.destination;
+      document.getElementById('headerDates').textContent = `${t.startDate} t/m ${t.endDate}`;
+      document.getElementById('tripBannerBox').className = `rounded-3xl p-5 md:p-6 bg-gradient-to-r ${t.theme || 'from-ocean-600 to-teal-500'} shadow-lg border border-white/20 flex flex-col md:flex-row md:items-center justify-between gap-4`;
+
+      const diff = Math.ceil((new Date(t.startDate) - new Date()) / (1000 * 60 * 60 * 24));
+      document.getElementById('countdownDays').textContent = diff >= 0 ? diff : 'Bezig!';
+
+      // Kosten & KPI's
+      const allCosts = [
+        ...t.bookings.map(x => ({ label: `✈️ ${x.title}`, cost: Number(x.cost)||0 })),
+        ...t.documents.map(x => ({ label: `🛂 ${x.type} (${x.holder})`, cost: Number(x.cost)||0 })),
+        ...t.vaccines.map(x => ({ label: `💉 Vaccin: ${x.name}`, cost: Number(x.cost)||0 })),
+        ...t.certificates.map(x => ({ label: `📋 Attest: ${x.title}`, cost: Number(x.cost)||0 })),
+        ...t.medications.map(x => ({ label: `💊 Medicijn: ${x.name}`, cost: Number(x.cost)||0 })),
+        ...t.activities.map(x => ({ label: `📅 ${x.title}`, cost: Number(x.cost)||0 })),
+        ...t.expenses.map(x => ({ label: `🛍 ${x.title}`, cost: Number(x.cost)||0, expId: x.id }))
+      ];
+      const totalSpent = allCosts.reduce((sum, i) => sum + i.cost, 0);
+      const bookOnly = t.bookings.reduce((sum, i) => sum + (Number(i.cost)||0), 0);
+
+      document.getElementById('statBookings').textContent = `${t.bookings.length + t.documents.length} items`;
+      document.getElementById('statBookingsCost').textContent = `€ ${bookOnly.toFixed(0)} aan boekingen`;
+      const prepDone = t.prepChecklist.filter(x => x.done).length;
+      document.getElementById('statPrepPct').textContent = `${t.prepChecklist.length ? Math.round((prepDone/t.prepChecklist.length)*100) : 0}% geregeld`;
+      document.getElementById('statPrepCount').textContent = `${prepDone} van ${t.prepChecklist.length} klaar`;
+      document.getElementById('prepHeaderSub').textContent = `${prepDone} van ${t.prepChecklist.length} regelzaken afgerond • Tip: Denk aan ziekenkas, verzekering & nutsvoorzieningen thuis`;
+      const bankDone = t.bankingItems.filter(x => x.done).length;
+      document.getElementById('statBankCount').textContent = `${bankDone} / ${t.bankingItems.length}`;
+      document.getElementById('statMedTotal').textContent = `${t.certificates.length + t.medications.length + t.vaccines.length} items`;
+      document.getElementById('statMedSub').textContent = `${t.vaccines.length} inentingen • ${t.medications.length} meds`;
+      const packDone = t.packing.filter(x => x.done).length;
+      document.getElementById('statPackPct').textContent = `${t.packing.length ? Math.round((packDone/t.packing.length)*100) : 0}% klaar`;
+      document.getElementById('statPackCount').textContent = `${packDone} / ${t.packing.length} items`;
+      document.getElementById('packHeaderSub').textContent = `${packDone} van ${t.packing.length} items ingepakt`;
+      document.getElementById('statBudgetLeft').textContent = `€ ${(t.budget - totalSpent).toFixed(0)}`;
+      document.getElementById('statBudgetTotal').textContent = `Van € ${t.budget} budget`;
+
+      // Budget tabblad
+      document.getElementById('costTotalBudget').textContent = `€ ${Number(t.budget).toFixed(2)}`;
+      document.getElementById('costTotalSpent').textContent = `€ ${totalSpent.toFixed(2)}`;
+      document.getElementById('costRemaining').textContent = `€ ${(t.budget - totalSpent).toFixed(2)}`;
+      const pct = t.budget > 0 ? Math.min(100, Math.round((totalSpent / t.budget) * 100)) : 0;
+      document.getElementById('budgetPctText').textContent = `${pct}%`;
+      document.getElementById('budgetProgressBar').style.width = `${pct}%`;
+      document.getElementById('allCostItemsList').innerHTML = allCosts.filter(x => x.cost > 0 || x.expId).map(c => `
+        <div class="flex justify-between items-center p-3 bg-slate-50 rounded-xl border text-sm">
+          <span>${c.label}</span>
+          <div class="flex items-center gap-3"><b>€ ${c.cost.toFixed(2)}</b>${c.expId ? `<button onclick="removeItem('expenses','${c.expId}')" class="text-rose-500">✕</button>` : ''}</div>
+        </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen kosten geregistreerd.</p>';
+
+      // Persoonlijke profielen
+      document.getElementById('personalDocsList').innerHTML = t.personalDocs.map(p => `
+        <div class="border border-teal-200 bg-teal-50/50 rounded-2xl p-4 flex gap-3 items-start shadow-sm">
+          <img src="${p.photo}" class="w-16 h-16 rounded-2xl object-cover border bg-white shrink-0" />
+          <div class="text-xs space-y-1 flex-1">
+            <div class="font-bold text-sm text-slate-900">${p.firstName} ${p.lastName}</div>
+            ${p.address ? `<div>📍 ${p.address}</div>` : ''}
+            ${p.phone ? `<div>📞 <a href="tel:${p.phone}" class="text-sky-700 font-semibold underline">${p.phone}</a></div>` : ''}
+            ${p.email ? `<div>✉️ ${p.email}</div>` : ''}
+            ${p.extra ? `<div class="text-slate-500">${p.extra}</div>` : ''}
+          </div>
+          <button onclick="removeItem('personalDocs','${p.id}')" class="text-rose-500 text-xs">✕</button>
+        </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen persoonlijke profielen toegevoegd.</p>';
+
+      // Paspoorten & ID's
+      document.getElementById('documentsList').innerHTML = t.documents.map(d => {
+        const linkedScan = t.scannedDocs.find(s => s.id === d.linkedScanId);
+        const fileSrc = d.fileData || (linkedScan ? linkedScan.fileData : '');
+        return `<div class="border rounded-2xl p-4 flex justify-between items-center bg-slate-50">
+          <div class="text-xs space-y-1">
+            <div class="font-bold text-sm text-slate-900">${d.type} — ${d.holder}</div>
+            <div>Nr: <span class="font-mono font-semibold">${d.number}</span> • Vervaldatum: <b>${d.expiry}</b></div>
+            ${fileSrc ? `<button onclick="viewAttachment('${fileSrc}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-medium mt-1">📄 Bekijk gekoppeld document</button>` : '<span class="text-slate-400">Geen document gekoppeld</span>'}
+          </div>
+          <button onclick="removeItem('documents','${d.id}')" class="text-rose-500 text-sm">✕</button>
+        </div>`;
+      }).join('') || '<p class="text-xs text-slate-400">Nog geen paspoorten of rijbewijzen toegevoegd.</p>';
+
+      // Boekingen
+      document.getElementById('bookingsList').innerHTML = t.bookings.map(b => `
+        <div class="border rounded-2xl p-3.5 flex justify-between items-center text-sm bg-slate-50/60">
+          <div><span class="font-bold">${b.category}: ${b.title}</span> <span class="text-xs text-slate-500">(${b.date} ${b.time} ${b.ref ? '• Ref: ' + b.ref : ''})</span></div>
+          <div class="flex items-center gap-3"><span class="font-bold text-sky-700">€ ${b.cost}</span><button onclick="removeItem('bookings','${b.id}')" class="text-rose-500">✕</button></div>
+        </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen boekingen.</p>';
+
+      // Dag-tot-Dag Schema (-48u voor vertrek)
+      const daysContainer = document.getElementById('itineraryDaysList');
+      if (t.startDate && t.endDate) {
+        let start = new Date(t.startDate); start.setDate(start.getDate() - 2);
+        const end = new Date(t.endDate);
+        let html = '';
+        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+          const iso = d.toISOString().split('T')[0];
+          const isPrep = iso < t.startDate;
+          const dayActs = t.activities.filter(a => a.date === iso).sort((a,b) => a.time.localeCompare(b.time));
+          html += `<div class="bg-white p-5 rounded-3xl border shadow-sm ${isPrep ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200'}">
+            <div class="font-bold text-sm mb-2.5 flex justify-between items-center">
+              <span>${isPrep ? '⏰ Voorbereiding / Online Check-in (-48u): ' : '📅 Reisdag: '}${iso}</span>
+              <span class="text-xs bg-slate-100 px-2.5 py-0.5 rounded-full text-slate-600">${dayActs.length} items</span>
+            </div>
+            <div class="space-y-2">
+              ${dayActs.map(a => `<div class="flex justify-between items-center text-xs bg-white p-2.5 rounded-xl border">
+                <span><b class="text-sky-700">${a.time}</b> — <b>${a.title}</b> ${a.location ? '📍 '+a.location : ''}</span>
+                <button onclick="removeItem('activities','${a.id}')" class="text-rose-500">✕</button>
+              </div>`).join('') || '<div class="text-xs text-slate-400">Geen activiteiten gepland op deze dag.</div>'}
+            </div>
+          </div>`;
+        }
+        daysContainer.innerHTML = html;
+      }
+
+      document.getElementById('overviewTimeline').innerHTML = t.activities.slice(0, 4).map(a =>
+        `<div class="p-2.5 bg-slate-50 rounded-xl border text-xs flex justify-between"><span><b>${a.date} ${a.time}</b> — ${a.title}</span><span class="text-slate-500">${a.location || ''}</span></div>`
+      ).join('') || '<p class="text-xs text-slate-400">Plan je eerste activiteit of 48u check-in.</p>';
+
+      // Contacten & Gescande Docs
+      document.getElementById('contactsList').innerHTML = t.contacts.map(c => `
+        <div class="border rounded-2xl p-3.5 text-xs flex justify-between bg-slate-50/60">
+          <div class="space-y-0.5"><div class="font-bold text-sm">${c.name}</div><div>📞 ${c.phone || '-'} • ✉️ ${c.email || '-'}</div><div>📍 ${c.address || ''}</div></div>
+          <button onclick="removeItem('contacts','${c.id}')" class="text-rose-500">✕</button>
+        </div>`).join('') || '<p class="text-xs text-slate-400">Geen reiscontacten.</p>';
+
+      document.getElementById('scannedDocsList').innerHTML = t.scannedDocs.map(s => `
+        <div class="border rounded-2xl p-3.5 text-xs flex justify-between items-center bg-slate-50">
+          <span class="font-bold truncate">${s.title}</span>
+          <div class="flex gap-2"><button onclick="viewAttachment('${s.fileData}')" class="text-sky-600 font-bold">Openen</button><button onclick="removeItem('scannedDocs','${s.id}')" class="text-rose-500">✕</button></div>
+        </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen bestanden gescand of uit map toegevoegd.</p>';
+
+      // Inentingen, Attesten & Medicatie
+      document.getElementById('vaccinesList').innerHTML = t.vaccines.map(v => `
+        <div class="border border-rose-200 bg-rose-50/40 rounded-2xl p-4 text-xs flex justify-between items-start">
+          <div class="space-y-1">
+            <div class="font-bold text-sm text-rose-950">💉 ${v.name} (${v.traveler})</div>
+            <div>Datum: <b>${v.date}</b> ${v.validUntil ? '• Geldig tot: <b>' + v.validUntil + '</b>' : ''}</div>
+            ${v.location ? `<div>Arts/Instantie: ${v.location}</div>` : ''}
+            ${v.fileData ? `<button onclick="viewAttachment('${v.fileData}')" class="bg-rose-600 text-white px-2.5 py-1 rounded-lg font-medium mt-1">📄 Bekijk vaccinatiebewijs</button>` : ''}
+          </div>
+          <button onclick="removeItem('vaccines','${v.id}')" class="text-rose-500">✕</button>
+        </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen inentingen geregistreerd.</p>';
+
+      document.getElementById('certsList').innerHTML = t.certificates.map(c => `
+        <div class="border rounded-2xl p-3.5 text-xs flex justify-between"><span><b>${c.title}</b> (${c.traveler})</span><button onclick="removeItem('certificates','${c.id}')" class="text-rose-500">✕</button></div>`
+      ).join('') || '<p class="text-xs text-slate-400">Geen attesten.</p>';
+
+      document.getElementById('medsList').innerHTML = t.medications.map(m => `
+        <div class="border rounded-2xl p-3.5 text-xs flex justify-between"><span><b>${m.name}</b> — ${m.dose}</span><button onclick="removeItem('medications','${m.id}')" class="text-rose-500">✕</button></div>`
+      ).join('') || '<p class="text-xs text-slate-400">Geen medicatie.</p>';
+
+      // Checklists & Kluisje
+      ['prepChecklist:prepList', 'bankingItems:bankList', 'packing:packingList'].forEach(pair => {
+        const [k, elId] = pair.split(':');
+        document.getElementById(elId).innerHTML = t[k].map(it => `
+          <div class="flex items-center justify-between p-3 border rounded-2xl text-sm bg-slate-50/50">
+            <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" class="w-4 h-4 rounded" ${it.done ? 'checked' : ''} onchange="toggleSimpleItem('${k}','${it.id}')" /><span class="${it.done ? 'line-through text-slate-400' : ''}">${it.text}</span></label>
+            <button onclick="removeItem('${k}','${it.id}')" class="text-rose-500 text-xs">✕</button>
+          </div>`).join('');
+      });
+
+      document.getElementById('vaultList').innerHTML = t.vault.map(v => `
+        <div class="border rounded-2xl p-4 bg-amber-50/40 border-amber-200 space-y-1.5">
+          <div class="flex justify-between items-center"><span class="text-[11px] font-bold text-amber-800">${v.type}</span><button onclick="removeItem('vault','${v.id}')" class="text-rose-500 text-xs">✕</button></div>
+          <div class="font-bold text-sm text-slate-900">${v.title}</div>
+          <div class="text-xs text-slate-700 whitespace-pre-line">${v.content}</div>
+        </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen kaarten in je kluisje.</p>';
+    }
+
+    // JSON Import/Export & Google Drive Sync
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vakantieplanner-backup.json'; a.click();
+    }
+    function importJSON(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try { const parsed = JSON.parse(reader.result); if (parsed.trips) { appData = parsed; saveData(); alert('Back-up succesvol geladen!'); } }
+        catch { alert('Ongeldig JSON-bestand.'); }
+      };
+      reader.readAsText(file);
+    }
+    function saveGoogleClientId() {
+      localStorage.setItem(CLIENT_ID_KEY, document.getElementById('googleClientIdInput').value.trim());
+      document.getElementById('driveLog').textContent = 'Client ID opgeslagen! Klik nu op Koppel & Synchroniseer.';
+    }
+    function connectGoogleDrive() {
+      const clientId = localStorage.getItem(CLIENT_ID_KEY);
+      if (!clientId) return alert('Vul eerst je Google Client ID in.');
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId, scope: 'https://googleapis.com',
+        callback: async (resp) => {
+          if (resp.error) return alert('Inlogfout: ' + resp.error);
+          accessToken = resp.access_token;
+          document.getElementById('syncDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+          document.getElementById('syncStatusText').textContent = 'Drive Verbonden';
+          await loadFromGoogleDrive();
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    }
+    async function loadFromGoogleDrive() {
+      const res = await fetch(`https://googleapis.com{DRIVE_FILE_NAME}'`, { headers: { Authorization: 'Bearer ' + accessToken } });
+      const data = await res.json();
+      if (data.files && data.files.length > 0) {
+        driveFileId = data.files[0].id;
+        const fileRes = await fetch(`https://googleapis.com{driveFileId}?alt=media`, { headers: { Authorization: 'Bearer ' + accessToken } });
+        const cloudData = await fileRes.json();
+        if (cloudData && cloudData.trips) { appData = cloudData; saveData(true); document.getElementById('driveLog').textContent = '✅ Gegevens opgehaald uit Google Drive!'; }
+      } else { await syncToGoogleDrive(); }
+    }
+    async function syncToGoogleDrive() {
+      if (!accessToken) return;
+      const metadata = { name: DRIVE_FILE_NAME, parents: ['appDataFolder'] };
+      const boundary = '-------314159265358979323846';
+      const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(driveFileId ? { name: DRIVE_FILE_NAME } : metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(appData)}\r\n--${boundary}--`;
+      const url = driveFileId ? `https://googleapis.com{driveFileId}?uploadType=multipart` : 'https://googleapis.com';
+      const res = await fetch(url, { method: driveFileId ? 'PATCH' : 'POST', headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': `multipart/related; boundary="${boundary}"` }, body });
+      const result = await res.json();
+      if (result.id) driveFileId = result.id;
+      document.getElementById('syncStatusText').textContent = 'Gesynchroniseerd ✓';
+      document.getElementById('driveLog').textContent = '✅ Laatst gesynchroniseerd: ' + new Date().toLocaleTimeString();
+    }
+
+    const manifest = { name: "VakantiePlanner Pro", short_name: "VakantiePlanner", start_url: "./index.html", display: "standalone", background_color: "#0c4a6e", theme_color: "#0284c7", icons: [{ src: "64.png", sizes: "192x192", type: "image/png" }, { src: "64.png", sizes: "512x512", type: "image/png" }] };
+    document.getElementById('pwa-manifest').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; document.getElementById('installAppBtn').classList.remove('hidden'); });
+    function triggerInstall() { if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; } }
+
+    renderAll();
+  </script>
+</body>
+</html>
