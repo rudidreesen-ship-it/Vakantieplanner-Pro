@@ -11,7 +11,7 @@
   <script>
     (function() {
       var s1 = document.createElement('script');
-      s1.src = 'https://' + 'tailwindcss.com';
+      s1.src = 'https://cdn' + '.tailwindcss' + '.com';
       s1.onload = function() {
         tailwind.config = {
           theme: { extend: { colors: { ocean: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1', 900: '#0c4a6e' } } } }
@@ -20,7 +20,7 @@
       document.head.appendChild(s1);
 
       var s2 = document.createElement('script');
-      s2.src = 'https://' + 'google.com';
+      s2.src = 'https://accounts' + '.google' + '.com/gsi/client';
       s2.async = true; s2.defer = true;
       document.head.appendChild(s2);
     })();
@@ -1151,12 +1151,12 @@
       localStorage.setItem(CLIENT_ID_KEY, document.getElementById('googleClientIdInput').value.trim());
       document.getElementById('driveLog').textContent = 'Client ID opgeslagen! Klik nu op Koppel & Synchroniseer.';
     }
-        function connectGoogleDrive() {
+            function connectGoogleDrive() {
       const clientId = localStorage.getItem(CLIENT_ID_KEY);
       if (!clientId) return alert('Vul eerst je Google Client ID in.');
       tokenClient = google.accounts.oauth2.initTokenClient({
         client_id: clientId,
-        scope: 'https://' + 'googleapis.com',
+        scope: 'https://www' + '.googleapis' + '.com/auth/drive.appdata',
         callback: async (resp) => {
           if (resp.error) return alert('Inlogfout: ' + resp.error);
           accessToken = resp.access_token;
@@ -1168,7 +1168,7 @@
       tokenClient.requestAccessToken({ prompt: 'consent' });
     }
     async function loadFromGoogleDrive() {
-      const apiBase = 'https://' + 'googleapis.com';
+      const apiBase = 'https://www' + '.googleapis' + '.com/drive/v3/files';
       const res = await fetch(`${apiBase}?spaces=appDataFolder&q=name='${DRIVE_FILE_NAME}'`, { headers: { Authorization: 'Bearer ' + accessToken } });
       const data = await res.json();
       if (data.files && data.files.length > 0) {
@@ -1180,7 +1180,7 @@
     }
     async function syncToGoogleDrive() {
       if (!accessToken) return;
-      const uploadBase = 'https://' + 'googleapis.com';
+      const uploadBase = 'https://www' + '.googleapis' + '.com/upload/drive/v3/files';
       const metadata = { name: DRIVE_FILE_NAME, parents: ['appDataFolder'] };
       const boundary = '-------314159265358979323846';
       const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(driveFileId ? { name: DRIVE_FILE_NAME } : metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(appData)}\r\n--${boundary}--`;
