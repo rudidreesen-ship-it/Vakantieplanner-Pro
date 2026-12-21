@@ -1368,15 +1368,33 @@
       const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vakantieplanner-backup.json'; a.click();
     }
-    function importJSON(e) {
+      function importJSON(e) {
       const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        try { const parsed = JSON.parse(reader.result); if (parsed.trips) { appData = parsed; saveData(); alert('Back-up succesvol geladen!'); } }
-        catch { alert('Ongeldig JSON-bestand.'); }
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed.trips) {
+            parsed.trips.forEach(oldTrip => {
+              const curTrip = appData.trips.find(x => x.id === oldTrip.id);
+              if (curTrip) {
+                ['prepChecklist', 'bankingItems', 'bookings', 'documents', 'contacts', 'personalDocs', 'scannedDocs', 'certificates', 'vaccines', 'medications', 'activities', 'expenses', 'packing', 'vault'].forEach(key => {
+                  if ((!curTrip[key] || curTrip[key].length === 0) && oldTrip[key] && oldTrip[key].length > 0) {
+                    curTrip[key] = oldTrip[key];
+                  }
+                });
+              } else {
+                appData.trips.push(oldTrip);
+              }
+            });
+            saveData();
+            alert('Ontbrekende gegevens zijn samengevoegd zonder je nieuwe wijzigingen te wissen!');
+          }
+        } catch { alert('Ongeldig JSON-bestand.'); }
       };
       reader.readAsText(file);
     }
+
     function saveGoogleClientId() {
       localStorage.setItem(CLIENT_ID_KEY, document.getElementById('googleClientIdInput').value.trim());
       document.getElementById('driveLog').textContent = 'Client ID opgeslagen! Klik nu op Koppel & Synchroniseer.';
