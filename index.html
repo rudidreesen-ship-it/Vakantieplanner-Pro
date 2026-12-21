@@ -744,7 +744,7 @@
       <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modalVault')" class="px-4 py-2 text-sm">Annuleren</button><button type="submit" class="bg-slate-900 text-white px-4 py-2 rounded-xl text-sm font-bold">Opslaan</button></div>
     </form>
   </div>
-  <script>
+    <script>
     const STORAGE_KEY = 'vakantieplanner_pro_v2';
     const CLIENT_ID_KEY = 'vp_google_client_id';
     const DRIVE_FILE_NAME = 'vakantieplanner-sync.json';
@@ -779,8 +779,8 @@
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
     }
 
-    function openModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
-    function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function openModal(id) { const m = document.getElementById(id); if(m){ m.classList.remove('hidden'); m.classList.add('flex'); } }
+    function closeModal(id) { const m = document.getElementById(id); if(m){ m.classList.add('hidden'); m.classList.remove('flex'); } }
 
     function openDocumentModal() {
       const sel = document.getElementById('docLinkedScan');
@@ -790,8 +790,36 @@
       openModal('modalDocument');
     }
 
+    function openAttachModal(listKey, itemId, label) {
+      const trip = getActiveTrip();
+      document.getElementById('attachListKey').value = listKey;
+      document.getElementById('attachItemId').value = itemId;
+      document.getElementById('attachTargetLabel').textContent = label;
+      document.getElementById('attachNewFileData').value = '';
+      document.getElementById('attachNewFileName').textContent = '';
+      document.getElementById('attachExistingScanSelect').innerHTML =
+        '<option value="">-- Kies uit al ingescande documenten --</option>' +
+        trip.scannedDocs.map(s => `<option value="${s.id}">${s.title}</option>`).join('');
+      openModal('modalAttachExisting');
+    }
+
+    function saveAttachExisting(e) {
+      e.preventDefault();
+      const listKey = document.getElementById('attachListKey').value;
+      const itemId = document.getElementById('attachItemId').value;
+      const linkedScanId = document.getElementById('attachExistingScanSelect').value;
+      const newFile = document.getElementById('attachNewFileData').value;
+      const item = getActiveTrip()[listKey].find(x => x.id === itemId);
+      if (item) {
+        if (linkedScanId) item.linkedScanId = linkedScanId;
+        if (newFile) item.fileData = newFile;
+      }
+      closeModal('modalAttachExisting');
+      saveData();
+    }
+
     function openDriveModal() {
-      document.getElementById('googleClientIdInput').value = localStorage.getItem(CLIENT_ID_KEY) || '';
+      document.getElementById('googleClientIdInput').value = localStorage.getItem(CLIENT_ID_KEY) || '298399795372-go9pdqpj8kcj7ajvg7vnqgk9sqsk8t90.apps.googleusercontent.com';
       openModal('modalDrive');
     }
 
@@ -890,34 +918,6 @@
       e.target.reset(); document.getElementById('vacAttachedName').textContent = ''; closeModal('modalVaccine'); saveData();
     }
 
-        function openAttachModal(listKey, itemId, label) {
-      const trip = getActiveTrip();
-      document.getElementById('attachListKey').value = listKey;
-      document.getElementById('attachItemId').value = itemId;
-      document.getElementById('attachTargetLabel').textContent = label;
-      document.getElementById('attachNewFileData').value = '';
-      document.getElementById('attachNewFileName').textContent = '';
-      document.getElementById('attachExistingScanSelect').innerHTML =
-        '<option value="">-- Kies uit al ingescande documenten --</option>' +
-        trip.scannedDocs.map(s => `<option value="${s.id}">${s.title}</option>`).join('');
-      openModal('modalAttachExisting');
-    }
-
-    function saveAttachExisting(e) {
-      e.preventDefault();
-      const listKey = document.getElementById('attachListKey').value;
-      const itemId = document.getElementById('attachItemId').value;
-      const linkedScanId = document.getElementById('attachExistingScanSelect').value;
-      const newFile = document.getElementById('attachNewFileData').value;
-      const item = getActiveTrip()[listKey].find(x => x.id === itemId);
-      if (item) {
-        if (linkedScanId) item.linkedScanId = linkedScanId;
-        if (newFile) item.fileData = newFile;
-      }
-      closeModal('modalAttachExisting');
-      saveData();
-    }
-
     function saveBooking(e) {
       e.preventDefault();
       getActiveTrip().bookings.push({
@@ -989,7 +989,6 @@
       });
       e.target.reset(); closeModal('modalVault'); saveData();
     }
-
     function loadDefaultPrep() {
       const items = [
         { title: 'Paspoort en identiteitskaart nakijken en tijdig vernieuwen', category: 'Documenten & Geldigheid', deadline: '2 maanden voor vertrek' },
@@ -1066,7 +1065,6 @@
     }
     function removeItem(listKey, id) { const t = getActiveTrip(); t[listKey] = t[listKey].filter(x => x.id !== id); saveData(); }
 
-    // SCHAALBARE DOCUMENT VIEWER MET ZOOM & AFDRUKKEN
     let currentViewerZoom = 1, currentViewerSrc = '';
     function viewAttachment(dataUrl) {
       if (!dataUrl) return alert('Dit record heeft nog geen gekoppeld bestand/scan.');
@@ -1103,7 +1101,8 @@
         w.document.write(`<html><body style="margin:0;display:flex;justify-content:center;align-items:center;"><img src="${currentViewerSrc}" style="max-width:100%;max-height:100vh;" onload="window.print();window.close();"/></body></html>`);
       }
       w.document.close();
-    // RENDER DASHBOARD & ALLE TABBLADEN
+    }
+
     function renderAll() {
       const t = getActiveTrip();
       document.getElementById('tripSelector').innerHTML = appData.trips.map(tr => `<option value="${tr.id}" ${tr.id === t.id ? 'selected' : ''} class="text-slate-900">${tr.name}</option>`).join('');
@@ -1116,7 +1115,6 @@
       const diff = Math.ceil((new Date(t.startDate) - new Date()) / (1000 * 60 * 60 * 24));
       document.getElementById('countdownDays').textContent = diff >= 0 ? diff : 'Bezig!';
 
-      // Kosten & KPI's
       const allCosts = [
         ...t.bookings.map(x => ({ label: `✈️ ${x.title}`, cost: Number(x.cost)||0 })),
         ...t.documents.map(x => ({ label: `🛂 ${x.type} (${x.holder})`, cost: Number(x.cost)||0 })),
@@ -1146,7 +1144,6 @@
       document.getElementById('statBudgetLeft').textContent = `€ ${(t.budget - totalSpent).toFixed(0)}`;
       document.getElementById('statBudgetTotal').textContent = `Van € ${t.budget} budget`;
 
-      // Budget tabblad
       document.getElementById('costTotalBudget').textContent = `€ ${Number(t.budget).toFixed(2)}`;
       document.getElementById('costTotalSpent').textContent = `€ ${totalSpent.toFixed(2)}`;
       document.getElementById('costRemaining').textContent = `€ ${(t.budget - totalSpent).toFixed(2)}`;
@@ -1159,7 +1156,6 @@
           <div class="flex items-center gap-3"><b>€ ${c.cost.toFixed(2)}</b>${c.expId ? `<button onclick="removeItem('expenses','${c.expId}')" class="text-rose-500">✕</button>` : ''}</div>
         </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen kosten geregistreerd.</p>';
 
-      // Persoonlijke profielen
       document.getElementById('personalDocsList').innerHTML = t.personalDocs.map(p => `
         <div class="border border-teal-200 bg-teal-50/50 rounded-2xl p-4 flex gap-3 items-start shadow-sm">
           <img src="${p.photo}" class="w-16 h-16 rounded-2xl object-cover border bg-white shrink-0" />
@@ -1173,7 +1169,6 @@
           <button onclick="removeItem('personalDocs','${p.id}')" class="text-rose-500 text-xs">✕</button>
         </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen persoonlijke profielen toegevoegd.</p>';
 
-      // Paspoorten, ID's & Rijbewijzen (met directe koppel- en cameraknop!)
       document.getElementById('documentsList').innerHTML = t.documents.map(d => {
         const linkedScan = t.scannedDocs.find(s => s.id === d.linkedScanId);
         const fileSrc = d.fileData || (linkedScan ? (linkedScan.fileData || linkedScan.imageData || linkedScan.dataUrl) : '');
@@ -1194,7 +1189,6 @@
         </div>`;
       }).join('') || '<p class="text-xs text-slate-400">Nog geen paspoorten of rijbewijzen toegevoegd.</p>';
 
-      // Boekingen (met camera/bestand knop & bekijk-knop!)
       document.getElementById('bookingsList').innerHTML = t.bookings.map(b => {
         const sDate = b.startDate || b.date || '';
         const sTime = b.startTime || b.time || '';
@@ -1221,7 +1215,6 @@
         </div>`;
       }).join('') || '<p class="text-xs text-slate-400">Nog geen boekingen.</p>';
 
-      // Dag-tot-Dag Schema
       const daysContainer = document.getElementById('itineraryDaysList');
       if (t.startDate && t.endDate) {
         let start = new Date(t.startDate); start.setDate(start.getDate() - 2);
@@ -1258,7 +1251,6 @@
         `<div class="p-2.5 bg-slate-50 rounded-xl border text-xs flex justify-between"><span><b>${a.date} ${a.time}</b> — ${a.title}</span><span class="text-slate-500 truncate max-w-[140px]">${a.location || ''}</span></div>`
       ).join('') || '<p class="text-xs text-slate-400">Plan je eerste activiteit of 48u check-in.</p>';
 
-      // Contacten & Gescande Docs
       document.getElementById('contactsList').innerHTML = t.contacts.map(c => `
         <div class="border rounded-2xl p-3.5 text-xs flex justify-between bg-slate-50/60">
           <div class="space-y-0.5">
@@ -1287,7 +1279,6 @@
         </div>`;
       }).join('') || '<p class="text-xs text-slate-400">Nog geen bestanden gescand of uit map toegevoegd.</p>';
 
-      // Inentingen, Attesten & Medicatie
       document.getElementById('vaccinesList').innerHTML = t.vaccines.map(v => `
         <div class="border border-rose-200 bg-rose-50/40 rounded-2xl p-4 text-xs flex justify-between items-start">
           <div class="space-y-1">
@@ -1318,7 +1309,6 @@
         </div>`;
       }).join('') || '<p class="text-xs text-slate-400">Geen medicatie.</p>';
 
-      // Voorbereiding, Bank & Paklijst
       document.getElementById('prepList').innerHTML = t.prepChecklist.map(it => {
         const label = it.title || it.text || '';
         return `<div class="flex items-center justify-between p-3 border rounded-2xl text-sm bg-slate-50/50">
@@ -1360,7 +1350,6 @@
         </div>`;
       }).join('');
 
-      // Kluisje met afvink-checkbox
       document.getElementById('vaultList').innerHTML = t.vault.map(v => `
         <div class="border rounded-2xl p-4 bg-amber-50/40 border-amber-200 space-y-1.5">
           <div class="flex justify-between items-center">
@@ -1375,7 +1364,6 @@
         </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen kaarten in je kluisje.</p>';
     }
 
-    // JSON Import/Export & Google Drive Sync
     function exportJSON() {
       const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vakantieplanner-backup.json'; a.click();
@@ -1438,7 +1426,6 @@
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; document.getElementById('installAppBtn').classList.remove('hidden'); });
     function triggerInstall() { if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; } }
 
-      }
     renderAll();
   </script>
 </body>
