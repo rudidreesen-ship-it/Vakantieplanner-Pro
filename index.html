@@ -602,6 +602,56 @@
   </div>
 
   <!-- 6. Boeking, Activiteit, Contact, Scan, Attest, Medicijn, Kluis -->
+  <!-- Universele Koppel/Camera/Upload Modal -->
+  <div id="modalAttachExisting" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <form onsubmit="saveAttachExisting(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold">📎 Document Koppelen of Scannen</h3>
+        <button type="button" onclick="closeModal('modalAttachExisting')" class="text-slate-400 hover:text-slate-700 text-2xl">&times;</button>
+      </div>
+      <p id="attachTargetLabel" class="text-xs text-slate-600 font-semibold bg-slate-100 px-3 py-1.5 rounded-xl"></p>
+      <input type="hidden" id="attachListKey" />
+      <input type="hidden" id="attachItemId" />
+      <div class="space-y-2">
+        <label class="text-xs font-bold text-slate-700 block">Optie 1: Kies uit al ingescande documenten</label>
+        <select id="attachExistingScanSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white"></select>
+      </div>
+      <div class="bg-sky-50 p-3.5 rounded-2xl border border-sky-200 space-y-2">
+        <label class="text-xs font-bold text-sky-900 block">Optie 2: Maak foto met camera of upload bestand</label>
+        <label class="block text-center bg-white border border-sky-300 text-sky-700 text-xs py-2.5 rounded-xl cursor-pointer font-semibold hover:bg-sky-50">
+          📷 Camera openen / Bestand kiezen
+          <input type="file" accept="image/*,.pdf" capture="environment" onchange="handleDirectFileAttach(event, 'attachNewFileData', 'attachNewFileName')" class="hidden" />
+        </label>
+        <input type="hidden" id="attachNewFileData" />
+        <div id="attachNewFileName" class="text-xs text-emerald-700 font-medium truncate"></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalAttachExisting')" class="px-4 py-2 text-sm">Annuleren</button>
+        <button type="submit" class="bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-bold">Koppelen & Opslaan</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Schaalbare Document & Afbeelding Viewer met Afdrukknop -->
+  <div id="modalViewer" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm hidden items-center justify-center p-3 md:p-6 z-50">
+    <div class="bg-white rounded-3xl max-w-4xl w-full h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 bg-slate-900 text-white">
+        <span class="font-bold text-sm">📄 Documentweergave</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="zoomViewer(-0.2)" class="bg-white/15 hover:bg-white/25 px-3 py-1 rounded-lg text-xs font-bold">➖ Zoom uit</button>
+          <button type="button" onclick="resetZoomViewer()" class="bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg text-xs">100%</button>
+          <button type="button" onclick="zoomViewer(0.2)" class="bg-white/15 hover:bg-white/25 px-3 py-1 rounded-lg text-xs font-bold">➕ Zoom in</button>
+          <button type="button" onclick="printViewerContent()" class="bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1 rounded-lg text-xs font-bold">🖨️ Afdrukken</button>
+          <button type="button" onclick="closeModal('modalViewer')" class="ml-2 text-slate-300 hover:text-white text-2xl leading-none">&times;</button>
+        </div>
+      </div>
+      <div id="viewerContainer" class="flex-1 overflow-auto bg-slate-200 flex items-center justify-center p-4">
+        <img id="viewerImg" src="" class="max-w-full max-h-full object-contain transition-transform duration-150 origin-center shadow-lg bg-white" />
+        <iframe id="viewerPdf" src="" class="w-full h-full hidden border-0 bg-white rounded-xl"></iframe>
+      </div>
+    </div>
+  </div>
+
   <div id="modalBooking" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <form onsubmit="saveBooking(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl">
       <h3 class="text-lg font-bold">✈️ Boeking Toevoegen</h3>
@@ -840,6 +890,34 @@
       e.target.reset(); document.getElementById('vacAttachedName').textContent = ''; closeModal('modalVaccine'); saveData();
     }
 
+        function openAttachModal(listKey, itemId, label) {
+      const trip = getActiveTrip();
+      document.getElementById('attachListKey').value = listKey;
+      document.getElementById('attachItemId').value = itemId;
+      document.getElementById('attachTargetLabel').textContent = label;
+      document.getElementById('attachNewFileData').value = '';
+      document.getElementById('attachNewFileName').textContent = '';
+      document.getElementById('attachExistingScanSelect').innerHTML =
+        '<option value="">-- Kies uit al ingescande documenten --</option>' +
+        trip.scannedDocs.map(s => `<option value="${s.id}">${s.title}</option>`).join('');
+      openModal('modalAttachExisting');
+    }
+
+    function saveAttachExisting(e) {
+      e.preventDefault();
+      const listKey = document.getElementById('attachListKey').value;
+      const itemId = document.getElementById('attachItemId').value;
+      const linkedScanId = document.getElementById('attachExistingScanSelect').value;
+      const newFile = document.getElementById('attachNewFileData').value;
+      const item = getActiveTrip()[listKey].find(x => x.id === itemId);
+      if (item) {
+        if (linkedScanId) item.linkedScanId = linkedScanId;
+        if (newFile) item.fileData = newFile;
+      }
+      closeModal('modalAttachExisting');
+      saveData();
+    }
+
     function saveBooking(e) {
       e.preventDefault();
       getActiveTrip().bookings.push({
@@ -898,7 +976,7 @@
       e.preventDefault();
       getActiveTrip().medications.push({
         id: 'med-' + Date.now(), name: document.getElementById('medName').value,
-        dose: document.getElementById('medDose').value, cost: Number(document.getElementById('medCost').value) || 0
+        dosage: document.getElementById('medDose').value, cost: Number(document.getElementById('medCost').value) || 0, packed: false
       });
       e.target.reset(); closeModal('modalMed'); saveData();
     }
@@ -907,11 +985,11 @@
       e.preventDefault();
       getActiveTrip().vault.push({
         id: 'vlt-' + Date.now(), type: document.getElementById('vaultType').value,
-        title: document.getElementById('vaultTitle').value, content: document.getElementById('vaultContent').value
+        title: document.getElementById('vaultTitle').value, content: document.getElementById('vaultContent').value, done: false
       });
       e.target.reset(); closeModal('modalVault'); saveData();
     }
-    // Standaard lijsten laden (in exact jouw JSON-formaat!)
+
     function loadDefaultPrep() {
       const items = [
         { title: 'Paspoort en identiteitskaart nakijken en tijdig vernieuwen', category: 'Documenten & Geldigheid', deadline: '2 maanden voor vertrek' },
@@ -987,12 +1065,45 @@
       document.getElementById('expTitle').value = ''; document.getElementById('expCost').value = ''; saveData();
     }
     function removeItem(listKey, id) { const t = getActiveTrip(); t[listKey] = t[listKey].filter(x => x.id !== id); saveData(); }
+
+    // SCHAALBARE DOCUMENT VIEWER MET ZOOM & AFDRUKKEN
+    let currentViewerZoom = 1, currentViewerSrc = '';
     function viewAttachment(dataUrl) {
       if (!dataUrl) return alert('Dit record heeft nog geen gekoppeld bestand/scan.');
-      const w = window.open(); w.document.write(`<iframe src="${dataUrl}" frameborder="0" style="border:0;width:100%;height:100%;" allowfullscreen></iframe>`);
+      currentViewerSrc = dataUrl;
+      currentViewerZoom = 1;
+      const img = document.getElementById('viewerImg');
+      const pdf = document.getElementById('viewerPdf');
+      img.style.transform = 'scale(1)';
+      if (dataUrl.startsWith('data:application/pdf')) {
+        img.classList.add('hidden');
+        pdf.classList.remove('hidden');
+        pdf.src = dataUrl;
+      } else {
+        pdf.classList.add('hidden');
+        img.classList.remove('hidden');
+        img.src = dataUrl;
+      }
+      openModal('modalViewer');
     }
-
-    // RENDER DASHBOARD & ALLE TABBLADEN (100% COMPATIBEL MET OUDE & NIEUWE JSON)
+    function zoomViewer(delta) {
+      currentViewerZoom = Math.min(3, Math.max(0.4, currentViewerZoom + delta));
+      document.getElementById('viewerImg').style.transform = `scale(${currentViewerZoom})`;
+    }
+    function resetZoomViewer() {
+      currentViewerZoom = 1;
+      document.getElementById('viewerImg').style.transform = 'scale(1)';
+    }
+    function printViewerContent() {
+      if (!currentViewerSrc) return;
+      const w = window.open('', '_blank');
+      if (currentViewerSrc.startsWith('data:application/pdf')) {
+        w.document.write(`<iframe src="${currentViewerSrc}" style="width:100%;height:100%;border:0;" onload="window.print()"></iframe>`);
+      } else {
+        w.document.write(`<html><body style="margin:0;display:flex;justify-content:center;align-items:center;"><img src="${currentViewerSrc}" style="max-width:100%;max-height:100vh;" onload="window.print();window.close();"/></body></html>`);
+      }
+      w.document.close();
+    // RENDER DASHBOARD & ALLE TABBLADEN
     function renderAll() {
       const t = getActiveTrip();
       document.getElementById('tripSelector').innerHTML = appData.trips.map(tr => `<option value="${tr.id}" ${tr.id === t.id ? 'selected' : ''} class="text-slate-900">${tr.name}</option>`).join('');
@@ -1062,27 +1173,34 @@
           <button onclick="removeItem('personalDocs','${p.id}')" class="text-rose-500 text-xs">✕</button>
         </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen persoonlijke profielen toegevoegd.</p>';
 
-      // Paspoorten, ID's & Rijbewijzen (ondersteunt expiryDate én notes uit oude JSON!)
+      // Paspoorten, ID's & Rijbewijzen (met directe koppel- en cameraknop!)
       document.getElementById('documentsList').innerHTML = t.documents.map(d => {
         const linkedScan = t.scannedDocs.find(s => s.id === d.linkedScanId);
         const fileSrc = d.fileData || (linkedScan ? (linkedScan.fileData || linkedScan.imageData || linkedScan.dataUrl) : '');
         const exp = d.expiryDate || d.expiry || '-';
         return `<div class="border rounded-2xl p-4 flex justify-between items-start bg-slate-50">
-          <div class="text-xs space-y-1">
+          <div class="text-xs space-y-1.5">
             <div class="font-bold text-sm text-slate-900">${d.type} — ${d.holder}</div>
             <div>Nr: <span class="font-mono font-semibold">${d.number}</span> • Geldig tot: <b>${exp}</b></div>
             ${d.notes ? `<div class="text-slate-500">${d.notes}</div>` : ''}
-            ${fileSrc ? `<button onclick="viewAttachment('${fileSrc}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-medium mt-1">📄 Bekijk gekoppeld document</button>` : '<span class="text-slate-400">Geen scan gekoppeld</span>'}
+            <div class="flex flex-wrap gap-2 pt-1">
+              ${fileSrc ? `<button onclick="viewAttachment('${fileSrc}')" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-semibold">📄 Bekijk document</button>` : ''}
+              <button onclick="openAttachModal('documents','${d.id}','${d.type} — ${d.holder}')" class="bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 px-2.5 py-1 rounded-lg font-semibold">
+                ${fileSrc ? '🔄 Wijzig scan' : '📎 Scan / Camera / Koppel'}
+              </button>
+            </div>
           </div>
           <button onclick="removeItem('documents','${d.id}')" class="text-rose-500 text-sm">✕</button>
         </div>`;
       }).join('') || '<p class="text-xs text-slate-400">Nog geen paspoorten of rijbewijzen toegevoegd.</p>';
 
-      // Boekingen (ondersteunt startDate, endDate, reference, location, notes & afvinkvakje)
+      // Boekingen (met camera/bestand knop & bekijk-knop!)
       document.getElementById('bookingsList').innerHTML = t.bookings.map(b => {
         const sDate = b.startDate || b.date || '';
         const sTime = b.startTime || b.time || '';
         const ref = b.reference || b.ref || '';
+        const linkedScan = t.scannedDocs.find(s => s.id === b.linkedScanId);
+        const fileSrc = b.fileData || (linkedScan ? (linkedScan.fileData || linkedScan.imageData || linkedScan.dataUrl) : '');
         return `<div class="border rounded-2xl p-4 flex justify-between items-start text-sm bg-slate-50/70">
           <div class="flex items-start gap-3">
             <input type="checkbox" class="w-4 h-4 mt-1 rounded cursor-pointer" ${b.done ? 'checked' : ''} onchange="toggleItemState('bookings','${b.id}')" />
@@ -1091,13 +1209,19 @@
               <div class="text-xs text-slate-600 mt-0.5">📅 ${sDate} ${sTime} ${b.endDate ? 't/m ' + b.endDate + ' ' + (b.endTime||'') : ''} ${ref ? '• Ref: <b>' + ref + '</b>' : ''}</div>
               ${b.location ? `<div class="text-xs text-slate-500 mt-0.5">📍 ${b.location}</div>` : ''}
               ${b.notes ? `<div class="text-xs text-slate-500 italic mt-0.5">📝 ${b.notes}</div>` : ''}
+              <div class="flex flex-wrap gap-2 mt-2">
+                ${fileSrc ? `<button onclick="viewAttachment('${fileSrc}')" class="bg-sky-600 text-white text-xs px-2.5 py-1 rounded-lg font-semibold">📄 Bekijk ticket / document</button>` : ''}
+                <button onclick="openAttachModal('bookings','${b.id}','${b.category}: ${b.title}')" class="bg-white border border-sky-200 text-sky-700 hover:bg-sky-50 text-xs px-2.5 py-1 rounded-lg font-semibold">
+                  ${fileSrc ? '🔄 Ander bestand' : '📎 Ticket / Camera / Bestand toevoegen'}
+                </button>
+              </div>
             </div>
           </div>
           <div class="flex items-center gap-3 shrink-0"><span class="font-bold text-sky-700">€ ${Number(b.cost||0).toFixed(2)}</span><button onclick="removeItem('bookings','${b.id}')" class="text-rose-500">✕</button></div>
         </div>`;
       }).join('') || '<p class="text-xs text-slate-400">Nog geen boekingen.</p>';
 
-      // Dag-tot-Dag Schema (-48u voor vertrek + afvinkvakjes + notes)
+      // Dag-tot-Dag Schema
       const daysContainer = document.getElementById('itineraryDaysList');
       if (t.startDate && t.endDate) {
         let start = new Date(t.startDate); start.setDate(start.getDate() - 2);
@@ -1134,7 +1258,7 @@
         `<div class="p-2.5 bg-slate-50 rounded-xl border text-xs flex justify-between"><span><b>${a.date} ${a.time}</b> — ${a.title}</span><span class="text-slate-500 truncate max-w-[140px]">${a.location || ''}</span></div>`
       ).join('') || '<p class="text-xs text-slate-400">Plan je eerste activiteit of 48u check-in.</p>';
 
-      // Contacten & Gescande Docs (toont ook extractedText & notes!)
+      // Contacten & Gescande Docs
       document.getElementById('contactsList').innerHTML = t.contacts.map(c => `
         <div class="border rounded-2xl p-3.5 text-xs flex justify-between bg-slate-50/60">
           <div class="space-y-0.5">
@@ -1158,12 +1282,12 @@
             ${s.extractedText ? `<div class="text-slate-600 bg-white p-2 rounded-lg border mt-2 text-[11px]">${s.extractedText}</div>` : ''}
           </div>
           <div class="pt-1">
-            ${src ? `<button onclick="viewAttachment('${src}')" class="bg-sky-600 text-white px-3 py-1.5 rounded-lg font-semibold">📄 Bestand openen</button>` : '<span class="text-amber-600 italic">Alleen tekst opgeslagen (geen bestand bijgevoegd)</span>'}
+            ${src ? `<button onclick="viewAttachment('${src}')" class="bg-sky-600 text-white px-3 py-1.5 rounded-lg font-semibold">📄 Bestand openen</button>` : '<span class="text-amber-600 italic">Alleen tekst opgeslagen</span>'}
           </div>
         </div>`;
       }).join('') || '<p class="text-xs text-slate-400">Nog geen bestanden gescand of uit map toegevoegd.</p>';
 
-      // Inentingen, Attesten & Medicatie (met afvinkvakjes & oude JSON velden!)
+      // Inentingen, Attesten & Medicatie
       document.getElementById('vaccinesList').innerHTML = t.vaccines.map(v => `
         <div class="border border-rose-200 bg-rose-50/40 rounded-2xl p-4 text-xs flex justify-between items-start">
           <div class="space-y-1">
@@ -1194,7 +1318,7 @@
         </div>`;
       }).join('') || '<p class="text-xs text-slate-400">Geen medicatie.</p>';
 
-      // Voorbereiding (ondersteunt title, category, deadline & afvinkvakje)
+      // Voorbereiding, Bank & Paklijst
       document.getElementById('prepList').innerHTML = t.prepChecklist.map(it => {
         const label = it.title || it.text || '';
         return `<div class="flex items-center justify-between p-3 border rounded-2xl text-sm bg-slate-50/50">
@@ -1209,7 +1333,6 @@
         </div>`;
       }).join('');
 
-      // Bank & Kaarten (ondersteunt title, bank, limitAmount, status, notes & afvinkvakje)
       document.getElementById('bankList').innerHTML = t.bankingItems.map(it => {
         const label = it.title || it.text || '';
         const isDone = it.status === 'Actief / Geregeld' || it.done;
@@ -1225,7 +1348,6 @@
         </div>`;
       }).join('');
 
-      // Paklijst (ondersteunt name, category & packed afvinkvakje)
       document.getElementById('packingList').innerHTML = t.packing.map(it => {
         const label = it.name || it.text || '';
         const isPacked = it.packed || it.done;
@@ -1238,12 +1360,18 @@
         </div>`;
       }).join('');
 
-      // Kluisje
+      // Kluisje met afvink-checkbox
       document.getElementById('vaultList').innerHTML = t.vault.map(v => `
         <div class="border rounded-2xl p-4 bg-amber-50/40 border-amber-200 space-y-1.5">
-          <div class="flex justify-between items-center"><span class="text-[11px] font-bold text-amber-800">${v.type}</span><button onclick="removeItem('vault','${v.id}')" class="text-rose-500 text-xs">✕</button></div>
-          <div class="font-bold text-sm text-slate-900">${v.title}</div>
-          <div class="text-xs text-slate-700 whitespace-pre-line">${v.content}</div>
+          <div class="flex justify-between items-center">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" class="w-4 h-4 rounded" ${v.done ? 'checked' : ''} onchange="toggleItemState('vault','${v.id}')" />
+              <span class="text-[11px] font-bold text-amber-800">${v.type}</span>
+            </label>
+            <button onclick="removeItem('vault','${v.id}')" class="text-rose-500 text-xs">✕</button>
+          </div>
+          <div class="font-bold text-sm text-slate-900 ${v.done ? 'line-through text-slate-400' : ''}">${v.title}</div>
+          <div class="text-xs text-slate-700 whitespace-pre-line ${v.done ? 'line-through text-slate-400' : ''}">${v.content}</div>
         </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen kaarten in je kluisje.</p>';
     }
 
