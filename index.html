@@ -872,28 +872,67 @@
       closeModal('modalTrip'); saveData();
     }
 
+        function compressImageDataUrl(dataUrl, maxDim, callback) {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > h) { if (w > maxDim) { h *= maxDim / w; w = maxDim; } }
+        else { if (h > maxDim) { w *= maxDim / h; h = maxDim; } }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        callback(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = dataUrl;
+    }
+
     function previewImageFile(e, imgId, hiddenId) {
       const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => { document.getElementById(imgId).src = reader.result; document.getElementById(hiddenId).value = reader.result; };
+      reader.onload = (ev) => {
+        compressImageDataUrl(ev.target.result, 300, (compressed) => {
+          document.getElementById(imgId).src = compressed;
+          document.getElementById(hiddenId).value = compressed;
+        });
+      };
       reader.readAsDataURL(file);
     }
+
     function handleDirectFileAttach(e, hiddenId, labelId) {
       const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => { document.getElementById(hiddenId).value = reader.result; document.getElementById(labelId).textContent = 'Gekozen: ' + file.name; };
+      reader.onload = (ev) => {
+        if (file.type.startsWith('image/')) {
+          compressImageDataUrl(ev.target.result, 1200, (compressed) => {
+            document.getElementById(hiddenId).value = compressed;
+            document.getElementById(labelId).textContent = 'Gekozen (geoptimaliseerd): ' + file.name;
+          });
+        } else {
+          document.getElementById(hiddenId).value = ev.target.result;
+          document.getElementById(labelId).textContent = 'Gekozen: ' + file.name;
+        }
+      };
       reader.readAsDataURL(file);
     }
 
     function savePersonalDoc(e) {
       e.preventDefault();
+      const photoVal = document.getElementById('personalPhotoData').value || '64.png';
       getActiveTrip().personalDocs.push({
-        id: 'pdoc-' + Date.now(), photo: document.getElementById('personalPhotoData').value || '64.png',
-        firstName: document.getElementById('pFirstName').value, lastName: document.getElementById('pLastName').value,
-        address: document.getElementById('pAddress').value, phone: document.getElementById('pPhone').value,
-        email: document.getElementById('pEmail').value, extra: document.getElementById('pExtra').value
+        id: 'pdoc-' + Date.now(),
+        photo: photoVal,
+        firstName: document.getElementById('pFirstName').value.trim(),
+        lastName: document.getElementById('pLastName').value.trim(),
+        address: document.getElementById('pAddress').value.trim(),
+        phone: document.getElementById('pPhone').value.trim(),
+        email: document.getElementById('pEmail').value.trim(),
+        extra: document.getElementById('pExtra').value.trim()
       });
-      e.target.reset(); closeModal('modalPersonalDoc'); saveData();
+      e.target.reset();
+      document.getElementById('personalPhotoData').value = '';
+      document.getElementById('personalPhotoPreview').src = '64.png';
+      closeModal('modalPersonalDoc');
+      saveData();
     }
 
     function saveDocument(e) {
