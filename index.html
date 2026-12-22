@@ -600,6 +600,22 @@
       </div>
     </form>
   </div>
+  <!-- Universele Bewerk Modal -->
+  <div id="modalUniversalEdit" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <form onsubmit="saveUniversalEdit(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h3 id="univEditTitle" class="text-lg font-bold">✏️ Gegevens Bewerken</h3>
+        <button type="button" onclick="closeModal('modalUniversalEdit')" class="text-slate-400 hover:text-slate-700 text-2xl">&times;</button>
+      </div>
+      <input type="hidden" id="univEditListKey" />
+      <input type="hidden" id="univEditItemId" />
+      <div id="univEditFields" class="space-y-2.5 text-sm"></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modalUniversalEdit')" class="px-4 py-2 text-sm">Annuleren</button>
+        <button type="submit" class="bg-sky-600 text-white px-4 py-2 rounded-xl text-sm font-bold">Wijzigingen Opslaan</button>
+      </div>
+    </form>
+  </div>
 
   <!-- 6. Boeking, Activiteit, Contact, Scan, Attest, Medicijn, Kluis -->
   <!-- Universele Koppel/Camera/Upload Modal -->
@@ -1103,6 +1119,98 @@
       document.getElementById('expTitle').value = ''; document.getElementById('expCost').value = ''; saveData();
     }
     function removeItem(listKey, id) { const t = getActiveTrip(); t[listKey] = t[listKey].filter(x => x.id !== id); saveData(); }
+    // UNIVERSEEL BEWERKEN VAN INGEVOERDE GEGEVENS
+    const EDIT_SCHEMA = {
+      personalDocs: [
+        { k: 'firstName', l: 'Voornaam' }, { k: 'lastName', l: 'Achternaam' },
+        { k: 'address', l: 'Adres' }, { k: 'phone', l: 'Telefoonnummer' },
+        { k: 'email', l: 'E-mailadres' }, { k: 'extra', l: 'Extra notitie' }
+      ],
+      documents: [
+        { k: 'type', l: 'Type (Paspoort / ID / Rijbewijs)' }, { k: 'holder', l: 'Houder' },
+        { k: 'number', l: 'Documentnummer' }, { k: 'expiryDate', l: 'Geldig tot (JJJJ-MM-DD)', t: 'date' },
+        { k: 'cost', l: 'Kosten (€)', t: 'number' }, { k: 'notes', l: 'Notities' }
+      ],
+      bookings: [
+        { k: 'category', l: 'Categorie (Vlucht / Hotel / Auto...)' }, { k: 'title', l: 'Titel / Omschrijving' },
+        { k: 'reference', l: 'Boekingsreferentie' }, { k: 'startDate', l: 'Startdatum', t: 'date' },
+        { k: 'startTime', l: 'Tijdstip' }, { k: 'location', l: 'Locatie / Adres' },
+        { k: 'cost', l: 'Kosten (€)', t: 'number' }, { k: 'notes', l: 'Notities' }
+      ],
+      activities: [
+        { k: 'date', l: 'Datum', t: 'date' }, { k: 'time', l: 'Tijdstip' },
+        { k: 'title', l: 'Activiteit / Taak' }, { k: 'location', l: 'Locatie' },
+        { k: 'cost', l: 'Kosten (€)', t: 'number' }, { k: 'notes', l: 'Notities' }
+      ],
+      contacts: [
+        { k: 'name', l: 'Naam / Instantie' }, { k: 'category', l: 'Categorie' },
+        { k: 'phone', l: 'Telefoonnummer' }, { k: 'email', l: 'E-mailadres' },
+        { k: 'address', l: 'Adres' }, { k: 'notes', l: 'Notities' }
+      ],
+      vaccines: [
+        { k: 'name', l: 'Vaccin / Inenting' }, { k: 'traveler', l: 'Reiziger' },
+        { k: 'date', l: 'Datum toegediend', t: 'date' }, { k: 'validUntil', l: 'Geldig tot', t: 'date' },
+        { k: 'location', l: 'Arts / Instantie' }, { k: 'cost', l: 'Kosten (€)', t: 'number' }
+      ],
+      certificates: [
+        { k: 'title', l: 'Titel attest' }, { k: 'traveler', l: 'Reiziger' },
+        { k: 'expiry', l: 'Geldig tot', t: 'date' }, { k: 'cost', l: 'Kosten (€)', t: 'number' }
+      ],
+      medications: [
+        { k: 'name', l: 'Medicijnnaam' }, { k: 'dosage', l: 'Dosering' },
+        { k: 'holder', l: 'Voor wie' }, { k: 'quantity', l: 'Aantal stuks', t: 'number' },
+        { k: 'schedule', l: 'Innameschema' }, { k: 'cost', l: 'Kosten (€)', t: 'number' },
+        { k: 'notes', l: 'Notities' }
+      ],
+      prepChecklist: [
+        { k: 'title', l: 'Taakomschrijving' }, { k: 'category', l: 'Categorie' }, { k: 'deadline', l: 'Deadline' }
+      ],
+      bankingItems: [
+        { k: 'title', l: 'Bankzaak' }, { k: 'bank', l: 'Bank / Kaart' },
+        { k: 'limitAmount', l: 'Limiet (€)', t: 'number' }, { k: 'region', l: 'Regio' }, { k: 'notes', l: 'Notities' }
+      ],
+      packing: [
+        { k: 'name', l: 'Itemnaam' }, { k: 'category', l: 'Categorie' }
+      ],
+      vault: [
+        { k: 'type', l: 'Type kaart' }, { k: 'title', l: 'Titel' }, { k: 'content', l: 'Inhoud / Gegevens', area: true }
+      ]
+    };
+
+    function openEditItem(listKey, id) {
+      const item = getActiveTrip()[listKey].find(x => x.id === id);
+      const schema = EDIT_SCHEMA[listKey];
+      if (!item || !schema) return;
+      document.getElementById('univEditListKey').value = listKey;
+      document.getElementById('univEditItemId').value = id;
+      document.getElementById('univEditFields').innerHTML = schema.map(f => {
+        const val = item[f.k] ?? item[f.k === 'expiryDate' ? 'expiry' : (f.k === 'startDate' ? 'date' : (f.k === 'startTime' ? 'time' : (f.k === 'reference' ? 'ref' : (f.k === 'dosage' ? 'dose' : f.k))))] ?? '';
+        const safeVal = String(val).replace(/"/g, '&quot;');
+        return `<div>
+          <label class="text-xs font-bold text-slate-600 block mb-0.5">${f.l}</label>
+          ${f.area
+            ? `<textarea data-field="${f.k}" rows="3" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">${val}</textarea>`
+            : `<input data-field="${f.k}" type="${f.t || 'text'}" step="any" value="${safeVal}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />`
+          }
+        </div>`;
+      }).join('');
+      openModal('modalUniversalEdit');
+    }
+
+    function saveUniversalEdit(e) {
+      e.preventDefault();
+      const listKey = document.getElementById('univEditListKey').value;
+      const id = document.getElementById('univEditItemId').value;
+      const item = getActiveTrip()[listKey].find(x => x.id === id);
+      if (item) {
+        document.querySelectorAll('#univEditFields [data-field]').forEach(el => {
+          const k = el.dataset.field;
+          item[k] = el.type === 'number' ? (Number(el.value) || 0) : el.value;
+        });
+      }
+      closeModal('modalUniversalEdit');
+      saveData();
+    }
 
     let currentViewerZoom = 1, currentViewerSrc = '';
     function viewAttachment(dataUrl) {
@@ -1195,7 +1303,7 @@
           <div class="flex items-center gap-3"><b>€ ${c.cost.toFixed(2)}</b>${c.expId ? `<button onclick="removeItem('expenses','${c.expId}')" class="text-rose-500">✕</button>` : ''}</div>
         </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen kosten geregistreerd.</p>';
 
-      document.getElementById('personalDocsList').innerHTML = t.personalDocs.map(p => `
+            document.getElementById('personalDocsList').innerHTML = t.personalDocs.map(p => `
         <div class="border border-teal-200 bg-teal-50/50 rounded-2xl p-4 flex gap-3 items-start shadow-sm">
           <img src="${p.photo}" class="w-16 h-16 rounded-2xl object-cover border bg-white shrink-0" />
           <div class="text-xs space-y-1 flex-1">
@@ -1205,7 +1313,10 @@
             ${p.email ? `<div>✉️ ${p.email}</div>` : ''}
             ${p.extra ? `<div class="text-slate-500">${p.extra}</div>` : ''}
           </div>
-          <button onclick="removeItem('personalDocs','${p.id}')" class="text-rose-500 text-xs">✕</button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="openEditItem('personalDocs','${p.id}')" title="Bewerken" class="text-sky-600 hover:text-sky-800 text-xs">✏️</button>
+            <button onclick="removeItem('personalDocs','${p.id}')" title="Verwijderen" class="text-rose-500 text-xs">✕</button>
+          </div>
         </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen persoonlijke profielen toegevoegd.</p>';
 
       document.getElementById('documentsList').innerHTML = t.documents.map(d => {
@@ -1224,7 +1335,10 @@
               </button>
             </div>
           </div>
-          <button onclick="removeItem('documents','${d.id}')" class="text-rose-500 text-sm">✕</button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="openEditItem('documents','${d.id}')" title="Bewerken" class="text-sky-600 hover:text-sky-800 text-sm">✏️</button>
+            <button onclick="removeItem('documents','${d.id}')" title="Verwijderen" class="text-rose-500 text-sm">✕</button>
+          </div>
         </div>`;
       }).join('') || '<p class="text-xs text-slate-400">Nog geen paspoorten of rijbewijzen toegevoegd.</p>';
 
@@ -1250,7 +1364,11 @@
               </div>
             </div>
           </div>
-          <div class="flex items-center gap-3 shrink-0"><span class="font-bold text-sky-700">€ ${Number(b.cost||0).toFixed(2)}</span><button onclick="removeItem('bookings','${b.id}')" class="text-rose-500">✕</button></div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span class="font-bold text-sky-700">€ ${Number(b.cost||0).toFixed(2)}</span>
+            <button onclick="openEditItem('bookings','${b.id}')" title="Bewerken" class="text-sky-600 hover:text-sky-800">✏️</button>
+            <button onclick="removeItem('bookings','${b.id}')" title="Verwijderen" class="text-rose-500">✕</button>
+          </div>
         </div>`;
       }).join('') || '<p class="text-xs text-slate-400">Nog geen boekingen.</p>';
 
@@ -1278,7 +1396,10 @@
                     ${a.notes ? `<div class="text-slate-400 italic mt-0.5">${a.notes}</div>` : ''}
                   </div>
                 </label>
-                <button onclick="removeItem('activities','${a.id}')" class="text-rose-500 ml-2">✕</button>
+                <div class="flex items-center gap-2 ml-2 shrink-0">
+                  <button onclick="openEditItem('activities','${a.id}')" title="Bewerken" class="text-sky-600">✏️</button>
+                  <button onclick="removeItem('activities','${a.id}')" title="Verwijderen" class="text-rose-500">✕</button>
+                </div>
               </div>`).join('') || '<div class="text-xs text-slate-400">Geen activiteiten gepland op deze dag.</div>'}
             </div>
           </div>`;
@@ -1298,7 +1419,10 @@
             <div>📍 ${c.address || ''}</div>
             ${c.notes ? `<div class="text-slate-500 pt-1">${c.notes}</div>` : ''}
           </div>
-          <button onclick="removeItem('contacts','${c.id}')" class="text-rose-500">✕</button>
+          <div class="flex items-start gap-2 shrink-0">
+            <button onclick="openEditItem('contacts','${c.id}')" title="Bewerken" class="text-sky-600">✏️</button>
+            <button onclick="removeItem('contacts','${c.id}')" title="Verwijderen" class="text-rose-500">✕</button>
+          </div>
         </div>`).join('') || '<p class="text-xs text-slate-400">Geen reiscontacten.</p>';
 
       document.getElementById('scannedDocsList').innerHTML = t.scannedDocs.map(s => {
@@ -1326,11 +1450,20 @@
             ${v.location ? `<div>Arts/Instantie: ${v.location}</div>` : ''}
             ${v.fileData ? `<button onclick="viewAttachment('${v.fileData}')" class="bg-rose-600 text-white px-2.5 py-1 rounded-lg font-medium mt-1">📄 Bekijk vaccinatiebewijs</button>` : ''}
           </div>
-          <button onclick="removeItem('vaccines','${v.id}')" class="text-rose-500">✕</button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="openEditItem('vaccines','${v.id}')" title="Bewerken" class="text-sky-600">✏️</button>
+            <button onclick="removeItem('vaccines','${v.id}')" title="Verwijderen" class="text-rose-500">✕</button>
+          </div>
         </div>`).join('') || '<p class="text-xs text-slate-400">Nog geen inentingen geregistreerd.</p>';
 
       document.getElementById('certsList').innerHTML = t.certificates.map(c => `
-        <div class="border rounded-2xl p-3.5 text-xs flex justify-between"><span><b>${c.title}</b> (${c.traveler})</span><button onclick="removeItem('certificates','${c.id}')" class="text-rose-500">✕</button></div>`
+        <div class="border rounded-2xl p-3.5 text-xs flex justify-between">
+          <span><b>${c.title}</b> (${c.traveler})</span>
+          <div class="flex items-center gap-2">
+            <button onclick="openEditItem('certificates','${c.id}')" title="Bewerken" class="text-sky-600">✏️</button>
+            <button onclick="removeItem('certificates','${c.id}')" title="Verwijderen" class="text-rose-500">✕</button>
+          </div>
+        </div>`
       ).join('') || '<p class="text-xs text-slate-400">Geen attesten.</p>';
 
       document.getElementById('medsList').innerHTML = t.medications.map(m => {
@@ -1344,7 +1477,10 @@
               ${m.notes ? `<div class="text-slate-400 italic">${m.notes}</div>` : ''}
             </div>
           </label>
-          <button onclick="removeItem('medications','${m.id}')" class="text-rose-500 ml-2">✕</button>
+          <div class="flex items-center gap-2 ml-2 shrink-0">
+            <button onclick="openEditItem('medications','${m.id}')" title="Bewerken" class="text-sky-600">✏️</button>
+            <button onclick="removeItem('medications','${m.id}')" title="Verwijderen" class="text-rose-500">✕</button>
+          </div>
         </div>`;
       }).join('') || '<p class="text-xs text-slate-400">Geen medicatie.</p>';
 
@@ -1358,7 +1494,10 @@
               <div class="text-xs text-slate-400">${it.category || ''} ${it.deadline ? '• Deadline: ' + it.deadline : ''}</div>
             </div>
           </label>
-          <button onclick="removeItem('prepChecklist','${it.id}')" class="text-rose-500 text-xs ml-2">✕</button>
+          <div class="flex items-center gap-2 ml-2 shrink-0">
+            <button onclick="openEditItem('prepChecklist','${it.id}')" title="Bewerken" class="text-sky-600 text-xs">✏️</button>
+            <button onclick="removeItem('prepChecklist','${it.id}')" title="Verwijderen" class="text-rose-500 text-xs">✕</button>
+          </div>
         </div>`;
       }).join('');
 
@@ -1373,7 +1512,10 @@
               <div class="text-xs text-slate-500">${it.bank || ''} ${it.region ? '• ' + it.region : ''} ${it.notes ? '• ' + it.notes : ''}</div>
             </div>
           </label>
-          <button onclick="removeItem('bankingItems','${it.id}')" class="text-rose-500 text-xs ml-2">✕</button>
+          <div class="flex items-center gap-2 ml-2 shrink-0">
+            <button onclick="openEditItem('bankingItems','${it.id}')" title="Bewerken" class="text-sky-600 text-xs">✏️</button>
+            <button onclick="removeItem('bankingItems','${it.id}')" title="Verwijderen" class="text-rose-500 text-xs">✕</button>
+          </div>
         </div>`;
       }).join('');
 
@@ -1385,7 +1527,10 @@
             <input type="checkbox" class="w-4 h-4 rounded" ${isPacked ? 'checked' : ''} onchange="toggleItemState('packing','${it.id}')" />
             <span class="${isPacked ? 'line-through text-slate-400' : ''}">${label} ${it.category ? `<span class="text-[11px] text-slate-400">(${it.category})</span>` : ''}</span>
           </label>
-          <button onclick="removeItem('packing','${it.id}')" class="text-rose-500 text-xs ml-2">✕</button>
+          <div class="flex items-center gap-2 ml-2 shrink-0">
+            <button onclick="openEditItem('packing','${it.id}')" title="Bewerken" class="text-sky-600 text-xs">✏️</button>
+            <button onclick="removeItem('packing','${it.id}')" title="Verwijderen" class="text-rose-500 text-xs">✕</button>
+          </div>
         </div>`;
       }).join('');
 
@@ -1396,7 +1541,10 @@
               <input type="checkbox" class="w-4 h-4 rounded" ${v.done ? 'checked' : ''} onchange="toggleItemState('vault','${v.id}')" />
               <span class="text-[11px] font-bold text-amber-800">${v.type}</span>
             </label>
-            <button onclick="removeItem('vault','${v.id}')" class="text-rose-500 text-xs">✕</button>
+            <div class="flex items-center gap-2">
+              <button onclick="openEditItem('vault','${v.id}')" title="Bewerken" class="text-sky-600 text-xs">✏️</button>
+              <button onclick="removeItem('vault','${v.id}')" title="Verwijderen" class="text-rose-500 text-xs">✕</button>
+            </div>
           </div>
           <div class="font-bold text-sm text-slate-900 ${v.done ? 'line-through text-slate-400' : ''}">${v.title}</div>
           <div class="text-xs text-slate-700 whitespace-pre-line ${v.done ? 'line-through text-slate-400' : ''}">${v.content}</div>
