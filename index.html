@@ -819,20 +819,51 @@
       openModal('modalAttachExisting');
     }
 
-    function saveAttachExisting(e) {
+     function saveAttachExisting(e) {
       e.preventDefault();
       const listKey = document.getElementById('attachListKey').value;
       const itemId = document.getElementById('attachItemId').value;
       const linkedScanId = document.getElementById('attachExistingScanSelect').value;
       const newFile = document.getElementById('attachNewFileData').value;
-      const item = getActiveTrip()[listKey].find(x => x.id === itemId);
+      const newFileLabel = document.getElementById('attachNewFileName').textContent.replace(/^Gekozen.*?:\s*/, '') || 'Document';
+      const trip = getActiveTrip();
+      const item = trip[listKey].find(x => x.id === itemId);
       if (item) {
-        if (linkedScanId) item.linkedScanId = linkedScanId;
-        if (newFile) item.fileData = newFile;
+        if (listKey === 'bookings') {
+          if (!item.attachments) item.attachments = [];
+          // Zet eventueel oud enkelvoudig bestand netjes over naar de lijst
+          if (item.fileData || item.linkedScanId) {
+            const oldScan = trip.scannedDocs.find(s => s.id === item.linkedScanId);
+            const oldSrc = item.fileData || (oldScan ? (oldScan.fileData || oldScan.imageData || oldScan.dataUrl) : '');
+            if (oldSrc) item.attachments.push({ id: 'att-' + Date.now() + '1', name: oldScan ? oldScan.title : 'Ticket / Document 1', data: oldSrc });
+            delete item.fileData;
+            delete item.linkedScanId;
+          }
+          if (linkedScanId) {
+            const sc = trip.scannedDocs.find(s => s.id === linkedScanId);
+            const scSrc = sc ? (sc.fileData || sc.imageData || sc.dataUrl) : '';
+            if (scSrc) item.attachments.push({ id: 'att-' + Date.now() + '2', name: sc.title, data: scSrc });
+          }
+          if (newFile) {
+            item.attachments.push({ id: 'att-' + Date.now() + '3', name: newFileLabel, data: newFile });
+          }
+        } else {
+          if (linkedScanId) item.linkedScanId = linkedScanId;
+          if (newFile) item.fileData = newFile;
+        }
       }
       closeModal('modalAttachExisting');
       saveData();
     }
+
+    function removeBookingAttachment(bookingId, attId) {
+      const bk = getActiveTrip().bookings.find(x => x.id === bookingId);
+      if (bk && bk.attachments) {
+        bk.attachments = bk.attachments.filter(a => a.id !== attId);
+        saveData();
+      }
+    }
+
 
     function openDriveModal() {
       document.getElementById('googleClientIdInput').value = localStorage.getItem(CLIENT_ID_KEY) || '298399795372-go9pdqpj8kcj7ajvg7vnqgk9sqsk8t90.apps.googleusercontent.com';
@@ -1347,7 +1378,11 @@
         const sTime = b.startTime || b.time || '';
         const ref = b.reference || b.ref || '';
         const linkedScan = t.scannedDocs.find(s => s.id === b.linkedScanId);
-        const fileSrc = b.fileData || (linkedScan ? (linkedScan.fileData || linkedScan.imageData || linkedScan.dataUrl) : '');
+        const legacySrc = b.fileData || (linkedScan ? (linkedScan.fileData || linkedScan.imageData || linkedScan.dataUrl) : '');
+        const allAtts = [...(b.attachments || [])];
+        if (legacySrc && allAtts.length === 0) {
+          allAtts.push({ id: 'legacy', name: linkedScan ? linkedScan.title : 'Ticket / Document', data: legacySrc });
+        }
         return `<div class="border rounded-2xl p-4 flex justify-between items-start text-sm bg-slate-50/70">
           <div class="flex items-start gap-3">
             <input type="checkbox" class="w-4 h-4 mt-1 rounded cursor-pointer" ${b.done ? 'checked' : ''} onchange="toggleItemState('bookings','${b.id}')" />
@@ -1356,10 +1391,15 @@
               <div class="text-xs text-slate-600 mt-0.5">📅 ${sDate} ${sTime} ${b.endDate ? 't/m ' + b.endDate + ' ' + (b.endTime||'') : ''} ${ref ? '• Ref: <b>' + ref + '</b>' : ''}</div>
               ${b.location ? `<div class="text-xs text-slate-500 mt-0.5">📍 ${b.location}</div>` : ''}
               ${b.notes ? `<div class="text-xs text-slate-500 italic mt-0.5">📝 ${b.notes}</div>` : ''}
-              <div class="flex flex-wrap gap-2 mt-2">
-                ${fileSrc ? `<button onclick="viewAttachment('${fileSrc}')" class="bg-sky-600 text-white text-xs px-2.5 py-1 rounded-lg font-semibold">📄 Bekijk ticket / document</button>` : ''}
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                ${allAtts.map(att => `
+                  <span class="inline-flex items-center bg-sky-600 text-white text-xs rounded-lg overflow-hidden shadow-xs">
+                    <button onclick="viewAttachment('${att.data}')" class="px-2.5 py-1 font-semibold hover:bg-sky-700">📄 ${att.name}</button>
+                    ${att.id !== 'legacy' ? `<button onclick="removeBookingAttachment('${b.id}','${att.id}')" title="Bijlage verwijderen" class="px-1.5 py-1 bg-sky-800 hover:bg-rose-600 text-[10px]">✕</button>` : ''}
+                  </span>
+                `).join('')}
                 <button onclick="openAttachModal('bookings','${b.id}','${b.category}: ${b.title}')" class="bg-white border border-sky-200 text-sky-700 hover:bg-sky-50 text-xs px-2.5 py-1 rounded-lg font-semibold">
-                  ${fileSrc ? '🔄 Ander bestand' : '📎 Ticket / Camera / Bestand toevoegen'}
+                  ➕ Document / Camera toevoegen
                 </button>
               </div>
             </div>
@@ -1371,6 +1411,7 @@
           </div>
         </div>`;
       }).join('') || '<p class="text-xs text-slate-400">Nog geen boekingen.</p>';
+
 
       const daysContainer = document.getElementById('itineraryDaysList');
       if (t.startDate && t.endDate) {
