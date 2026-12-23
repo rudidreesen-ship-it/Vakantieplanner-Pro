@@ -1623,49 +1623,132 @@
       reader.readAsText(file);
     }
 
+       const DEFAULT_CLIENT_ID = 'googleusercontent.com';
+    const DRIVE_TOKEN_KEY = 'vp_gdrive_token';
+    const DRIVE_EXPIRY_KEY = 'vp_gdrive_expiry';
+    const DRIVE_LINKED_KEY = 'vp_gdrive_linked';
+
     function saveGoogleClientId() {
       localStorage.setItem(CLIENT_ID_KEY, document.getElementById('googleClientIdInput').value.trim());
       document.getElementById('driveLog').textContent = 'Client ID opgeslagen! Klik nu op Koppel & Synchroniseer.';
     }
-    function connectGoogleDrive() {
-      const clientId = localStorage.getItem(CLIENT_ID_KEY);
-      if (!clientId) return alert('Vul eerst je Google Client ID in.');
+
+    function setSyncUI(colorClass, text) {
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncStatusText');
+      if (dot) dot.className = 'w-2.5 h-2.5 rounded-full ' + colorClass;
+      if (lbl) lbl.textContent = text;
+    }
+
+    function initDriveTokenClient(clientId) {
+      if (tokenClient) return tokenClient;
       tokenClient = google.accounts.oauth2.initTokenClient({
         client_id: clientId,
         scope: 'https://www' + '.googleapis' + '.com/auth/drive.appdata',
         callback: async (resp) => {
-          if (resp.error) return alert('Inlogfout: ' + resp.error);
+          if (resp.error || !resp.access_token) {
+            setSyncUI('bg-amber-400 animate-pulse', 'Google Drive / Back-up');
+            return;
+          }
           accessToken = resp.access_token;
-          document.getElementById('syncDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
-          document.getElementById('syncStatusText').textContent = 'Drive Verbonden';
+          const expiry = Date.now() + ((resp.expires_in || 3500) * 1000);
+          localStorage.setItem(DRIVE_TOKEN_KEY, accessToken);
+          localStorage.setItem(DRIVE_EXPIRY_KEY, String(expiry));
+          localStorage.setItem(DRIVE_LINKED_KEY, '1');
+          setSyncUI('bg-emerald-400', 'Drive Verbonden');
           await loadFromGoogleDrive();
         }
       });
-      tokenClient.requestAccessToken({ prompt: 'consent' });
+      return tokenClient;
     }
+
+    // Handmatig koppelen of ander Google-account kiezen via de pop-up
+    function connectGoogleDrive(switchAccount = true) {
+      const clientId = localStorage.getItem(CLIENT_ID_KEY) || DEFAULT_CLIENT_ID;
+      localStorage.setItem(CLIENT_ID_KEY, clientId);
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        return alert('Google-inlogscript is nog aan het laden, probeer het over 2 seconden opnieuw.');
+      }
+      initDriveTokenClient(clientId);
+      tokenClient.requestAccessToken({ prompt: switchAccount ? 'select_account' : '' });
+    }
+
+    // Automatisch en stil synchroniseren bij het openen van de app
+    function autoConnectGoogleDrive() {
+      if (localStorage.getItem(DRIVE_LINKED_KEY) !== '1') return;
+      const clientId = localStorage.getItem(CLIENT_ID_KEY) || DEFAULT_CLIENT_ID;
+      const savedToken = localStorage.getItem(DRIVE_TOKEN_KEY);
+      const savedExpiry = Number(localStorage.getItem(DRIVE_EXPIRY_KEY) || 0);
+
+      if (savedToken && Date.now() < savedExpiry - 60000) {
+        accessToken = savedToken;
+        setSyncUI('bg-emerald-400', 'Drive Verbonden');
+        loadFromGoogleDrive();
+        return;
+      }
+
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        setTimeout(autoConnectGoogleDrive, 400);
+        return;
+      }
+      setSyncUI('bg-sky-400 animate-pulse', 'Drive synchroniseren...');
+      initDriveTokenClient(clientId);
+      tokenClient.requestAccessToken({ prompt: '' });
+    }
+
     async function loadFromGoogleDrive() {
-      const apiBase = 'https://www' + '.googleapis' + '.com/drive/v3/files';
-      const res = await fetch(`${apiBase}?spaces=appDataFolder&q=name='${DRIVE_FILE_NAME}'`, { headers: { Authorization: 'Bearer ' + accessToken } });
-      const data = await res.json();
-      if (data.files && data.files.length > 0) {
-        driveFileId = data.files[0].id;
-        const fileRes = await fetch(`${apiBase}/${driveFileId}?alt=media`, { headers: { Authorization: 'Bearer ' + accessToken } });
-        const cloudData = await fileRes.json();
-        if (cloudData && cloudData.trips) { appData = cloudData; saveData(true); document.getElementById('driveLog').textContent = '✅ Gegevens opgehaald uit Google Drive!'; }
-      } else { await syncToGoogleDrive(); }
+      try {
+        const apiBase = 'https://www' + '.googleapis' + '.com/drive/v3/files';
+        const res = await fetch(`${apiBase}?spaces=appDataFolder&q=name='${DRIVE_FILE_NAME}'`, { headers: { Authorization: 'Bearer ' + accessToken } });
+        if (res.status === 401) {
+          localStorage.removeItem(DRIVE_TOKEN_KEY);
+          accessToken = null;
+          setSyncUI('bg-amber-400 animate-pulse', 'Google Drive / Back-up');
+          return;
+        }
+        const data = await res.json();
+        if (data.files && data.files.length > 0) {
+          driveFileId = data.files[0].id;
+          const fileRes = await fetch(`${apiBase}/${driveFileId}?alt=media`, { headers: { Authorization: 'Bearer ' + accessToken } });
+          const cloudData = await fileRes.json();
+          if (cloudData && cloudData.trips) {
+            appData = cloudData;
+            saveData(true);
+            const logEl = document.getElementById('driveLog');
+            if (logEl) logEl.textContent = '✅ Automatisch bijgewerkt vanuit Google Drive (' + new Date().toLocaleTimeString() + ')';
+          }
+          setSyncUI('bg-emerald-400', 'Gesynchroniseerd ✓');
+        } else {
+          await syncToGoogleDrive();
+        }
+      } catch (e) {
+        setSyncUI('bg-amber-400', 'Offline (lokaal bewaard)');
+      }
     }
+
     async function syncToGoogleDrive() {
       if (!accessToken) return;
-      const uploadBase = 'https://www' + '.googleapis' + '.com/upload/drive/v3/files';
-      const metadata = { name: DRIVE_FILE_NAME, parents: ['appDataFolder'] };
-      const boundary = '-------314159265358979323846';
-      const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(driveFileId ? { name: DRIVE_FILE_NAME } : metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(appData)}\r\n--${boundary}--`;
-      const url = driveFileId ? `${uploadBase}/${driveFileId}?uploadType=multipart` : `${uploadBase}?uploadType=multipart`;
-      const res = await fetch(url, { method: driveFileId ? 'PATCH' : 'POST', headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': `multipart/related; boundary="${boundary}"` }, body });
-      const result = await res.json();
-      if (result.id) driveFileId = result.id;
-      document.getElementById('syncStatusText').textContent = 'Gesynchroniseerd ✓';
-      document.getElementById('driveLog').textContent = '✅ Laatst gesynchroniseerd: ' + new Date().toLocaleTimeString();
+      try {
+        const uploadBase = 'https://www' + '.googleapis' + '.com/upload/drive/v3/files';
+        const metadata = { name: DRIVE_FILE_NAME, parents: ['appDataFolder'] };
+        const boundary = '-------314159265358979323846';
+        const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(driveFileId ? { name: DRIVE_FILE_NAME } : metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(appData)}\r\n--${boundary}--`;
+        const url = driveFileId ? `${uploadBase}/${driveFileId}?uploadType=multipart` : `${uploadBase}?uploadType=multipart`;
+        const res = await fetch(url, { method: driveFileId ? 'PATCH' : 'POST', headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': `multipart/related; boundary="${boundary}"` }, body });
+        if (res.status === 401) {
+          localStorage.removeItem(DRIVE_TOKEN_KEY);
+          accessToken = null;
+          setSyncUI('bg-amber-400 animate-pulse', 'Google Drive / Back-up');
+          return;
+        }
+        const result = await res.json();
+        if (result.id) driveFileId = result.id;
+        setSyncUI('bg-emerald-400', 'Gesynchroniseerd ✓');
+        const logEl = document.getElementById('driveLog');
+        if (logEl) logEl.textContent = '✅ Laatst gesynchroniseerd: ' + new Date().toLocaleTimeString();
+      } catch (e) {
+        setSyncUI('bg-amber-400', 'Offline (lokaal bewaard)');
+      }
     }
 
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
@@ -1673,6 +1756,8 @@
     function triggerInstall() { if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; } }
 
     renderAll();
+    window.addEventListener('load', autoConnectGoogleDrive);
+
   </script>
 </body>
 </html>
