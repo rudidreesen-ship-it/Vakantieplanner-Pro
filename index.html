@@ -513,7 +513,7 @@
     <form onsubmit="savePersonalDoc(event)" class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl max-h-[90vh] overflow-y-auto">
       <h3 class="text-lg font-bold">🪪 Persoonlijk Profiel & Pasfoto</h3>
       <div class="flex items-center gap-3">
-        <img id="personalPhotoPreview" src="64.png" class="w-16 h-16 rounded-2xl object-cover border bg-slate-100" />
+        <img id="personalPhotoPreview" src="64.png?v=2" class="w-16 h-16 rounded-2xl object-cover border bg-slate-100" />
         <label class="bg-teal-50 border border-teal-200 text-teal-800 text-xs px-3 py-2 rounded-xl cursor-pointer font-semibold">
           📷 Kies Pasfoto / Camera
           <input type="file" accept="image/*" capture="user" onchange="previewImageFile(event, 'personalPhotoPreview', 'personalPhotoData')" class="hidden" />
@@ -964,7 +964,7 @@
 
     function savePersonalDoc(e) {
       e.preventDefault();
-      const photoVal = document.getElementById('personalPhotoData').value || '64.png';
+      const photoVal = document.getElementById('personalPhotoData').value || '64.png?v=2';
       getActiveTrip().personalDocs.push({
         id: 'pdoc-' + Date.now(),
         photo: photoVal,
@@ -977,7 +977,7 @@
       });
       e.target.reset();
       document.getElementById('personalPhotoData').value = '';
-      document.getElementById('personalPhotoPreview').src = '64.png';
+      document.getElementById('personalPhotoPreview').src = '64.png?v=2';
       closeModal('modalPersonalDoc');
       saveData();
     }
